@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<title>Flow — Published Web App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Flow work management board published as a static webpage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --sidebar:#1f2a40; --sidebar-hover:#2a3a52;
+  --text:#323338; --muted:#676879; --border:#e6e9ef;
+  --primary:#0073ea; --primary-hover:#005bb5;
+  --green:#00693E; --yellow:#fdab3d; --red:#7d2222; --blue:#579bfc; --purple:#a25ddc; --gray:#c4c4c4;
+}
+body{font-family:'Figtree','Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;font-size:14px}
+.app{display:flex;height:100vh}
+.sidebar{width:240px;background:var(--sidebar);color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:18px 20px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo .dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#ff4081,#ff9100,#ffd600,#00e676,#00b0ff,#651fff);}
+.sb-section{padding:14px 16px 6px;font-size:11px;color:#9aa5b8;text-transform:uppercase;letter-spacing:.06em}
+.sb-item{padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:14px;border-left:3px solid transparent}
+.sb-item:hover{background:rgba(255,255,255,.06)}
+.sb-item.active{background:rgba(255,255,255,.1);border-left-color:var(--primary);color:#fff}
+.sb-item .ic{width:16px;height:16px;opacity:.85;display:inline-block;text-align:center}
+.add-board{margin:10px 16px;padding:8px;background:rgba(255,255,255,.08);color:#fff;border:1px dashed rgba(255,255,255,.2);border-radius:6px;cursor:pointer;text-align:center;font-size:13px}
+.add-board:hover{background:rgba(255,255,255,.14)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:16px}
+.search{flex:1;max-width:420px;position:relative}
+.search input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#f5f6f8}
+.search .s-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.user{margin-left:auto;display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.content{flex:1;overflow:auto;padding:20px 28px}
+.board-header{margin-bottom:16px}
+.board-title{font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px}
+.board-title .star{color:var(--yellow);cursor:pointer}
+.board-desc{color:var(--muted);font-size:13px;margin-top:4px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:14px 0}
+.tab{padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.tab.active{color:var(--text);border-bottom-color:var(--primary);font-weight:600}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.btn{padding:7px 14px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f5f6f8}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.primary:hover{background:var(--primary-hover)}
+.group{margin-bottom:22px;background:#fff;border-radius:8px;border:1px solid var(--border);overflow:hidden}
+.group-header{padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);cursor:pointer}
+.group-color{width:6px;height:22px;border-radius:3px}
+.group-name{font-weight:700;font-size:15px}
+.group-count{color:var(--muted);font-size:12px;margin-left:6px}
+.group-caret{margin-left:auto;color:var(--muted);transition:transform .15s}
+.group.collapsed .group-caret{transform:rotate(-90deg)}
+.group.collapsed .group-body{display:none}
+table.board{width:100%;border-collapse:collapse;font-size:13px}
+table.board thead th{background:#fafbfc;text-align:left;padding:8px 12px;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap}
+table.board thead th:first-child{width:36px;border-right:none}
+table.board tbody td{padding:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border);vertical-align:middle}
+table.board tbody tr:hover{background:#f9fafc}
+.cell-input{width:100%;padding:8px 12px;border:none;background:transparent;font-size:13px;font-family:inherit;color:inherit;outline:none}
+.cell-input:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--primary)}
+.name-cell{padding:8px 12px;font-weight:500}
+.status-pill{display:inline-block;padding:4px 10px;border-radius:4px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;min-width:90px;text-align:center}
+.person-chip{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#c4c4c4;color:#fff;font-size:11px;font-weight:700;cursor:pointer;margin:6px 0 6px 12px}
+.row-add{padding:8px 14px;color:var(--muted);cursor:pointer;font-size:13px;border-top:1px dashed var(--border)}
+.row-add:hover{color:var(--primary)}
+.group-foot{padding:8px 14px;background:#fafbfc;font-size:12px;color:var(--muted);display:flex;gap:20px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal.show{display:flex}
+.modal-content{background:#fff;border-radius:10px;padding:22px;min-width:360px;max-width:90vw}
+.modal h3{margin-bottom:14px}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.status-menu{position:absolute;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.12);padding:6px;z-index:500;display:none}
+.status-menu.show{display:block}
+.status-menu div{padding:6px 12px;cursor:pointer;border-radius:4px;color:#fff;margin:2px;font-size:12px;font-weight:600;text-align:center}
+.kanban{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px}
+.kcol{min-width:280px;background:#fff;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column}
+.kcol h4{padding:12px;border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:8px}
+.kcol h4 .pill{margin-left:auto;font-size:11px;color:var(--muted);background:#f0f2f5;padding:2px 8px;border-radius:10px}
+.kcards{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:80px}
+.kcard{background:#fafbfc;border:1px solid var(--border);border-left:4px solid var(--primary);padding:10px;border-radius:6px;font-size:13px;cursor:grab}
+.kcard .sub{color:var(--muted);font-size:11px;margin-top:4px}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px}
+.stat .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.stat .val{font-size:28px;font-weight:700;margin-top:6px}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.bar-row .lab{width:100px;color:var(--muted)}
+.bar{flex:1;height:14px;background:#f0f2f5;border-radius:8px;overflow:hidden}
+.bar > span{display:block;height:100%;border-radius:8px}
+
+.cell-input.center{ text-align:center !important; }
+.money-display{ display:block; width:100%; padding:8px 12px; text-align:center; font-variant-numeric:tabular-nums; }
+.readonly-cell{ background:#fafbfc; }
+.money-cell{ position:relative; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+.money-cell .money-prefix{ position:absolute; left:10px; color:#676879; font-size:13px; pointer-events:none; }
+.money-cell input.cell-input{ text-align:center; padding-left:18px; padding-right:6px; }
+.vat-panel{ display:inline-flex; align-items:center; gap:10px; padding:6px 12px; border:1px solid var(--border); background:#fff; border-radius:8px; font-size:13px; }
+.vat-panel input[type=number]{ width:80px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; }
+.vat-switch{ position:relative; display:inline-block; width:38px; height:20px; }
+.vat-switch input{ opacity:0; width:0; height:0; }
+.vat-slider{ position:absolute; cursor:pointer; inset:0; background:#c4c4c4; border-radius:999px; transition:.15s; }
+.vat-slider:before{ content:""; position:absolute; height:14px; width:14px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.15s; }
+.vat-switch input:checked + .vat-slider{ background:#00693E; }
+.vat-switch input:checked + .vat-slider:before{ transform:translateX(18px); }
+.vat-badge{ display:inline-block; margin-left:6px; padding:1px 6px; border-radius:999px; background:#e5f6ee; color:#037f4c; font-size:10px; font-weight:600; vertical-align:middle; }
+
+.billing-chart{ background:#fff; border:1px solid var(--border); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
+.billing-chart .bc-title{ font-size:14px; font-weight:700; color:#323338; margin-bottom:14px; }
+.billing-chart .bc-sub{ font-size:12px; color:#676879; margin-bottom:14px; }
+.billing-chart .bc-wrap{ display:flex; align-items:flex-end; gap:40px; height:280px; padding-left:60px; padding-right:16px; padding-top:10px; position:relative; border-bottom:1px solid var(--border); }
+.billing-chart .bc-yaxis{ position:absolute; left:0; top:10px; bottom:0; width:55px; font-size:11px; color:#676879; }
+.billing-chart .bc-yaxis div{ position:absolute; right:6px; transform:translateY(-50%); }
+.billing-chart .bc-bar{ flex:0 0 110px; display:flex; flex-direction:column-reverse; position:relative; align-items:stretch; height:100%; }
+.billing-chart .bc-bar-label{ position:absolute; bottom:-26px; left:0; right:0; text-align:center; font-size:12px; font-weight:600; color:#323338; }
+.billing-chart .bc-stats{ display:flex; gap:40px; padding-left:60px; padding-right:16px; margin-bottom:14px; }
+.billing-chart .bc-stat{ flex:0 0 110px; text-align:center; font-size:13px; font-weight:700; color:#323338; line-height:1.3; }
+.billing-chart .bc-stat .bc-sub-line{ display:block; font-size:11px; font-weight:600; margin-top:2px; }
+.billing-chart .bc-seg{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:600; padding:2px 4px; overflow:hidden; }
+.billing-chart .bc-seg:first-child{ border-radius:6px 6px 0 0; }
+.billing-chart .bc-seg:last-child{ border-radius:0 0 6px 6px; }
+.billing-chart .bc-seg.only{ border-radius:6px; }
+.billing-chart .bc-legend{ display:flex; flex-wrap:wrap; gap:14px; margin-top:36px; font-size:12px; color:#323338; }
+.billing-chart .bc-legend .sw{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+.billing-chart .bc-target-line{ position:absolute; left:60px; right:16px; border-top:1px dashed #7d2222; }
+.billing-chart .bc-target-line span{ position:absolute; right:0; top:-18px; font-size:11px; color:#7d2222; font-weight:600; background:#fff; padding:0 4px; }
+
+.row-check{ width:34px; text-align:center; padding:0 6px; }
+.row-check input{ cursor:pointer; }
+.select-bar{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#323338; color:#fff; padding:10px 14px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.18); display:none; align-items:center; gap:14px; font-size:13px; z-index:1500; }
+.select-bar.show{ display:flex; }
+.select-bar .sb-count{ font-weight:700; }
+.select-bar select{ background:#fff; color:#323338; border:none; border-radius:6px; padding:6px 8px; font-size:13px; }
+.select-bar button{ background:#0073ea; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13px; }
+.select-bar button.ghost{ background:transparent; border:1px solid #555; }
+
+.filter-row th{ background:#fafbfc !important; padding:4px 6px !important; }
+.filter-input{ width:100%; padding:4px 6px; border:1px solid var(--border); border-radius:4px; font-size:12px; background:#fff; box-sizing:border-box; }
+.filter-input:focus{ outline:1px solid var(--primary, #0073ea); }
+.filter-clear-btn{ font-size:11px; color:#0073ea; cursor:pointer; padding:4px; user-select:none; }
+
+.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#1f2a40 0%,#2a3a52 100%);display:flex;align-items:center;justify-content:center;z-index:3000;padding:24px}
+.login-card{width:min(420px,100%);background:#fff;border-radius:14px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.login-brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px}
+.login-sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:18px}
+.login-error{display:none;background:#fdecef;color:#b42318;border:1px solid #f5c2c7;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.login-error.show{display:block}
+.login-actions{display:flex;gap:10px;align-items:center;margin-top:16px}
+.logout-btn{margin-left:8px}
+.app.locked{display:none}
+
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen" style="display: flex">
+  <div class="login-card">
+    <div class="login-brand"><span class="dot"></span><span>Flow</span></div>
+    <div class="login-sub">Sign in to access the workspace.</div>
+    <div class="login-error" id="loginError">Incorrect username or password.</div>
+    <div class="form-row">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" type="text" autocomplete="username">
+    </div>
+    <div class="form-row">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password">
+    </div>
+    <div class="login-actions">
+      <button class="btn primary" onclick="attemptLogin()">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appShell">
+  <aside class="sidebar">
+    <div class="logo"><span class="dot"></span> Flow</div>
+    <div class="sb-section">Workspace</div>
+    <div id="boardList">
+    <div class="sb-item active" onclick="selectBoard('current_projects')">
+      <span class="ic">▦</span> Current Projects
+    </div>
+    <div class="sb-item " onclick="selectBoard('narda_tasks')">
+      <span class="ic">▦</span> Narda Tasks
+    </div>
+    <div class="sb-item " onclick="selectBoard('billing_2026')">
+      <span class="ic">▦</span> Billing (2026)
+    </div>
+    <div class="sb-item " onclick="selectBoard('bbc_quarterly')">
+      <span class="ic">▦</span> BBC Quarterly Performance
+    </div>
+    <div class="sb-item " onclick="selectBoard('biz_dev_2026')">
+      <span class="ic">▦</span> Business Development 2026
+    </div>
+    <div class="sb-item " onclick="selectBoard('jinkan_board')">
+      <span class="ic">▦</span> Jinkan Board
+    </div>
+    <div class="sb-item " onclick="selectBoard('colab_board')">
+      <span class="ic">▦</span> COLAB Board
+    </div></div>
+    <div class="add-board" onclick="addBoard()">+ Add Board</div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="search">
+        <span class="s-ic">🔍</span>
+        <input id="searchInput" placeholder="Search this board..." oninput="renderView()">
+      </div>
+      <div class="user"><div class="avatar" id="userAvatar">SS</div><span id="userName">ssj55</span><button class="btn logout-btn" onclick="logout()">Logout</button></div>
+    </div>
+    <div class="content" id="content">
+    <div class="board-header">
+      <div class="board-title">
+        <span class="star">★</span>
+        <span contenteditable="true" onblur="renameBoard(this.innerText)">Current Projects</span>
+      </div>
+      <div class="board-desc">Manage any type of project. Assign owners, set timelines and keep track of where your project stands.</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="setTab('main')">📋 Main Table</div>
+      <div class="tab " onclick="setTab('kanban')">🗂️ Kanban</div>
+      <div class="tab " onclick="setTab('dash')">📊 Dashboard</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="openItemModal()">+ New Item</button>
+      <button class="btn" onclick="addGroup()">+ Add Group</button>
+      <button class="btn" onclick="exportBoard()">⬇ Export CSV</button>
+      <button class="btn" onclick="if(confirm('Reset this board to defaults?')){resetBoard()}">↻ Reset</button><button class="btn" onclick="exportStateJson()">⬇ Export JSON</button><button class="btn" onclick="saveAsHtml()">💾 Save as HTML</button><button class="btn" onclick="importStateJson()">⬆ Import JSON</button><button class="btn" onclick="resetAllToDefaults()">↺ Reset All</button>
+      <button class="btn" onclick="if(confirm('Delete board?'))deleteBoard()">🗑 Delete Board</button>
+    </div>
+    <div class="group ">
+      <div class="group-header" onclick="toggleGroup('todo')">
+        <div class="group-color" style="background:#fdab3d"></div>
+        <div class="group-name" style="color:#fdab3d">To-Do</div>
+        <div class="group-count">29 items</div>
+        <div class="group-caret">▼</div>
+      </div>
+      <div class="group-body">
+      <table class="board">
+        <thead><tr><th class="row-check"><input type="checkbox" onchange="toggleSelectGroup('todo',this.checked)"></th><th></th><th>Name</th><th>Status</th><th>Advisor</th><th>Comments</th></tr><tr class="filter-row"><th></th><th class="filter-clear-btn"></th><th><input class="filter-input" data-col="name" placeholder="Filter Name" value="" oninput="setColFilter('name', this.value)"></th><th><input class="filter-input" data-col="status" placeholder="Filter Status" value="" oninput="setColFilter('status', this.value)"></th><th><input class="filter-input" data-col="advisor" placeholder="Filter Advisor" value="" oninput="setColFilter('advisor', this.value)"></th><th><input class="filter-input" data-col="comments" placeholder="Filter Comments" value="" oninput="setColFilter('comments', this.value)"></th></tr></thead>
+        <tbody><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_3g4vsun',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_3g4vsun')">✕</td><td><input class="cell-input" value="Canadian Tax Return FY 2025 (Need to Fax)" onchange="updateCell('todo::i_3g4vsun::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_3g4vsun::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_3g4vsun::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_3g4vsun::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_ye4oaum',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_ye4oaum')">✕</td><td><input class="cell-input" value="Follow up with Taha re Session and Bio/CV" onchange="updateCell('todo::i_ye4oaum::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_ye4oaum::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_ye4oaum::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_ye4oaum::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_r1ze7ty',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_r1ze7ty')">✕</td><td><input class="cell-input" value="RTS" onchange="updateCell('todo::i_r1ze7ty::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_r1ze7ty::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_r1ze7ty::advisor',this.value)"></td><td><input class="cell-input" value="Prepare Scope with and without loan analysis" onchange="updateCell('todo::i_r1ze7ty::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_qz22zz3',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_qz22zz3')">✕</td><td><input class="cell-input" value="Illusory" onchange="updateCell('todo::i_qz22zz3::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_qz22zz3::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_qz22zz3::advisor',this.value)"></td><td><input class="cell-input" value="Scope - waiting on US Financials" onchange="updateCell('todo::i_qz22zz3::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_g8ksfmr',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_g8ksfmr')">✕</td><td><input class="cell-input" value="WIO Artcile" onchange="updateCell('todo::i_g8ksfmr::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_g8ksfmr::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_g8ksfmr::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_g8ksfmr::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_42hus9u',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_42hus9u')">✕</td><td><input class="cell-input" value="Francis" onchange="updateCell('todo::i_42hus9u::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_42hus9u::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_42hus9u::advisor',this.value)"></td><td><input class="cell-input" value="Draft MOU and send for review" onchange="updateCell('todo::i_42hus9u::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_8o6hyde',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_8o6hyde')">✕</td><td><input class="cell-input" value="Ziss Pharmacy Rent" onchange="updateCell('todo::i_8o6hyde::name',this.value)"></td><td style="background:#c4c4c41a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#c4c4c4" onclick="openStatusMenu(event,'todo::i_8o6hyde::status')">Not Started</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_8o6hyde::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on Data" onchange="updateCell('todo::i_8o6hyde::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_5w08v7v',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_5w08v7v')">✕</td><td><input class="cell-input" value="Aster - Aster Arabia Referral Fee" onchange="updateCell('todo::i_5w08v7v::name',this.value)"></td><td style="background:#c4c4c41a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#c4c4c4" onclick="openStatusMenu(event,'todo::i_5w08v7v::status')">Not Started</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_5w08v7v::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on Data" onchange="updateCell('todo::i_5w08v7v::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_znmsu4e',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_znmsu4e')">✕</td><td><input class="cell-input" value="Nizar Damji" onchange="updateCell('todo::i_znmsu4e::name',this.value)"></td><td style="background:#c4c4c41a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#c4c4c4" onclick="openStatusMenu(event,'todo::i_znmsu4e::status')">Not Started</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_znmsu4e::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_znmsu4e::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_sswvvx0',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_sswvvx0')">✕</td><td><input class="cell-input" value="Verofax" onchange="updateCell('todo::i_sswvvx0::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_sswvvx0::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_sswvvx0::advisor',this.value)"></td><td><input class="cell-input" value="Sent Final EL (per Juby)" onchange="updateCell('todo::i_sswvvx0::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_svf6jye',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_svf6jye')">✕</td><td><input class="cell-input" value="Naval Group" onchange="updateCell('todo::i_svf6jye::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_svf6jye::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_svf6jye::advisor',this.value)"></td><td><input class="cell-input" value="Get buy in from Stefan on final valuation estimate" onchange="updateCell('todo::i_svf6jye::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_b9kwbst',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_b9kwbst')">✕</td><td><input class="cell-input" value="1.482-7 Review" onchange="updateCell('todo::i_b9kwbst::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_b9kwbst::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_b9kwbst::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_b9kwbst::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_w7ls9cd',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_w7ls9cd')">✕</td><td><input class="cell-input" value="Emitac FY 2025" onchange="updateCell('todo::i_w7ls9cd::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_w7ls9cd::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_w7ls9cd::advisor',this.value)"></td><td><input class="cell-input" value="Follow up with Mary re I/C loan funding" onchange="updateCell('todo::i_w7ls9cd::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_oalidv8',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_oalidv8')">✕</td><td><input class="cell-input" value="Digital Hive" onchange="updateCell('todo::i_oalidv8::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_oalidv8::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_oalidv8::advisor',this.value)"></td><td><input class="cell-input" value="Incorporate info from Carina re pass through costs" onchange="updateCell('todo::i_oalidv8::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_3pxkhlw',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_3pxkhlw')">✕</td><td><input class="cell-input" value="Tokai FY 2025" onchange="updateCell('todo::i_3pxkhlw::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_3pxkhlw::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_3pxkhlw::advisor',this.value)"></td><td><input class="cell-input" value="Sent scope to Mr. Hozeifa" onchange="updateCell('todo::i_3pxkhlw::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_20gy9ao',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_20gy9ao')">✕</td><td><input class="cell-input" value="BS Group TP Policy Refresh" onchange="updateCell('todo::i_20gy9ao::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_20gy9ao::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_20gy9ao::advisor',this.value)"></td><td><input class="cell-input" value="Develop quotes for Local and Master Files (KSA/UK)" onchange="updateCell('todo::i_20gy9ao::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_iuvxm23',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_iuvxm23')">✕</td><td><input class="cell-input" value="CRA Returns (Respond to Anis)" onchange="updateCell('todo::i_iuvxm23::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_iuvxm23::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_iuvxm23::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_iuvxm23::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_43w1moq',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_43w1moq')">✕</td><td><input class="cell-input" value="Canada Saudi Business Council" onchange="updateCell('todo::i_43w1moq::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_43w1moq::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_43w1moq::advisor',this.value)"></td><td><input class="cell-input" value="Reply" onchange="updateCell('todo::i_43w1moq::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_8rdtx9g',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_8rdtx9g')">✕</td><td><input class="cell-input" value="Petroquip" onchange="updateCell('todo::i_8rdtx9g::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_8rdtx9g::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_8rdtx9g::advisor',this.value)"></td><td><input class="cell-input" value="Draft FY 2025" onchange="updateCell('todo::i_8rdtx9g::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_r089pma',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_r089pma')">✕</td><td><input class="cell-input" value="Mind Valley" onchange="updateCell('todo::i_r089pma::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_r089pma::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_r089pma::advisor',this.value)"></td><td><input class="cell-input" value="Finalize from Draft" onchange="updateCell('todo::i_r089pma::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_k7x67nh',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_k7x67nh')">✕</td><td><input class="cell-input" value="GMG" onchange="updateCell('todo::i_k7x67nh::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_k7x67nh::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_k7x67nh::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on info from Wayne (April 24 2026)" onchange="updateCell('todo::i_k7x67nh::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_5pdh3va',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_5pdh3va')">✕</td><td><input class="cell-input" value="Eagle Calital" onchange="updateCell('todo::i_5pdh3va::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_5pdh3va::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_5pdh3va::advisor',this.value)"></td><td><input class="cell-input" value="Sent Scope to Mustafa" onchange="updateCell('todo::i_5pdh3va::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_neo0qn0',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_neo0qn0')">✕</td><td><input class="cell-input" value="German Standard" onchange="updateCell('todo::i_neo0qn0::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_neo0qn0::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_neo0qn0::advisor',this.value)"></td><td><input class="cell-input" value="Sent reminder to Mr. Yasir for org chart" onchange="updateCell('todo::i_neo0qn0::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_5ast12a',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_5ast12a')">✕</td><td><input class="cell-input" value="Waterseal" onchange="updateCell('todo::i_5ast12a::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_5ast12a::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_5ast12a::advisor',this.value)"></td><td><input class="cell-input" value="Mustafa to set up meeting with Client" onchange="updateCell('todo::i_5ast12a::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_g404f0m',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_g404f0m')">✕</td><td><input class="cell-input" value="Jinkan - identify benchmarking FY 2024 Update" onchange="updateCell('todo::i_g404f0m::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_g404f0m::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_g404f0m::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_g404f0m::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_cs9el9z',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_cs9el9z')">✕</td><td><input class="cell-input" value="Index Overseas (FY 2025)" onchange="updateCell('todo::i_cs9el9z::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_cs9el9z::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_cs9el9z::advisor',this.value)"></td><td><input class="cell-input" value="Awaiting instructions from Abbas" onchange="updateCell('todo::i_cs9el9z::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_vrq6n4o',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_vrq6n4o')">✕</td><td><input class="cell-input" value="Orlando Sports" onchange="updateCell('todo::i_vrq6n4o::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'todo::i_vrq6n4o::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_vrq6n4o::advisor',this.value)"></td><td><input class="cell-input" value="Proposal Sent to Client" onchange="updateCell('todo::i_vrq6n4o::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_v17hqwd',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_v17hqwd')">✕</td><td><input class="cell-input" value="VAT Return" onchange="updateCell('todo::i_v17hqwd::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'todo::i_v17hqwd::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_v17hqwd::advisor',this.value)"></td><td><input class="cell-input" value="Pay VAT Amount" onchange="updateCell('todo::i_v17hqwd::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('todo','i_s4w3mw3',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('todo','i_s4w3mw3')">✕</td><td><input class="cell-input" value="Shrine Chemicals" onchange="updateCell('todo::i_s4w3mw3::name',this.value)"></td><td style="background:#7d22221a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#7d2222" onclick="openStatusMenu(event,'todo::i_s4w3mw3::status')">Stuck</span></td><td><input class="cell-input" value="" onchange="updateCell('todo::i_s4w3mw3::advisor',this.value)"></td><td><input class="cell-input" value="Review FS from Abbas" onchange="updateCell('todo::i_s4w3mw3::comments',this.value)"></td></tr></tbody></table>
+      <div class="row-add" onclick="addRowQuick('todo')">+ Add item</div></div></div>
+    <div class="group ">
+      <div class="group-header" onclick="toggleGroup('completed')">
+        <div class="group-color" style="background:#00693E"></div>
+        <div class="group-name" style="color:#00693E">Completed</div>
+        <div class="group-count">51 items</div>
+        <div class="group-caret">▼</div>
+      </div>
+      <div class="group-body">
+      <table class="board">
+        <thead><tr><th class="row-check"><input type="checkbox" onchange="toggleSelectGroup('completed',this.checked)"></th><th></th><th>Name</th><th>Status</th><th>Advisor</th><th>Comments</th></tr><tr class="filter-row"><th></th><th class="filter-clear-btn"></th><th><input class="filter-input" data-col="name" placeholder="Filter Name" value="" oninput="setColFilter('name', this.value)"></th><th><input class="filter-input" data-col="status" placeholder="Filter Status" value="" oninput="setColFilter('status', this.value)"></th><th><input class="filter-input" data-col="advisor" placeholder="Filter Advisor" value="" oninput="setColFilter('advisor', this.value)"></th><th><input class="filter-input" data-col="comments" placeholder="Filter Comments" value="" oninput="setColFilter('comments', this.value)"></th></tr></thead>
+        <tbody><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_52wn10a',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_52wn10a')">✕</td><td><input class="cell-input" value="Al Azher CP Memo" onchange="updateCell('completed::i_52wn10a::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_52wn10a::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_52wn10a::advisor',this.value)"></td><td><input class="cell-input" value="Sent Final Draft" onchange="updateCell('completed::i_52wn10a::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_y2swhou',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_y2swhou')">✕</td><td><input class="cell-input" value="ATFX Global" onchange="updateCell('completed::i_y2swhou::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_y2swhou::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_y2swhou::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on Rukhsar re Local File" onchange="updateCell('completed::i_y2swhou::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_4jsssel',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_4jsssel')">✕</td><td><input class="cell-input" value="Dar Al Bayan Advocates &amp; Legal Consultants" onchange="updateCell('completed::i_4jsssel::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_4jsssel::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_4jsssel::advisor',this.value)"></td><td><input class="cell-input" value="Draft CP Memo Sent" onchange="updateCell('completed::i_4jsssel::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_wxjzign',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_wxjzign')">✕</td><td><input class="cell-input" value="Prejex - Review Investor Deck" onchange="updateCell('completed::i_wxjzign::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_wxjzign::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_wxjzign::advisor',this.value)"></td><td><input class="cell-input" value="Sent proposal to Steve" onchange="updateCell('completed::i_wxjzign::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_usx6nna',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_usx6nna')">✕</td><td><input class="cell-input" value="Maestra ME" onchange="updateCell('completed::i_usx6nna::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_usx6nna::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_usx6nna::advisor',this.value)"></td><td><input class="cell-input" value="Sent draft memo to Steve/Justine" onchange="updateCell('completed::i_usx6nna::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_84byusb',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_84byusb')">✕</td><td><input class="cell-input" value="Pepperstone" onchange="updateCell('completed::i_84byusb::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_84byusb::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_84byusb::advisor',this.value)"></td><td><input class="cell-input" value="Review TP Policy Memo" onchange="updateCell('completed::i_84byusb::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_a22eheq',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_a22eheq')">✕</td><td><input class="cell-input" value="BSBG" onchange="updateCell('completed::i_a22eheq::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_a22eheq::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_a22eheq::advisor',this.value)"></td><td><input class="cell-input" value="Sent Final Draft" onchange="updateCell('completed::i_a22eheq::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_3fkc3yb',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_3fkc3yb')">✕</td><td><input class="cell-input" value="Sanctuary" onchange="updateCell('completed::i_3fkc3yb::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_3fkc3yb::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_3fkc3yb::advisor',this.value)"></td><td><input class="cell-input" value="Get back with info" onchange="updateCell('completed::i_3fkc3yb::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_vwvc6bi',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_vwvc6bi')">✕</td><td><input class="cell-input" value="Jinkan Loan Memo" onchange="updateCell('completed::i_vwvc6bi::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_vwvc6bi::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_vwvc6bi::advisor',this.value)"></td><td><input class="cell-input" value="Memo Sent" onchange="updateCell('completed::i_vwvc6bi::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_k56qomj',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_k56qomj')">✕</td><td><input class="cell-input" value="NTC" onchange="updateCell('completed::i_k56qomj::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_k56qomj::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_k56qomj::advisor',this.value)"></td><td><input class="cell-input" value="Fee revised to $3,750" onchange="updateCell('completed::i_k56qomj::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_gmbnr5k',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_gmbnr5k')">✕</td><td><input class="cell-input" value="Audited Financial Statements" onchange="updateCell('completed::i_gmbnr5k::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_gmbnr5k::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_gmbnr5k::advisor',this.value)"></td><td><input class="cell-input" value="Need to send sample KYC procedures" onchange="updateCell('completed::i_gmbnr5k::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_guz13ej',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_guz13ej')">✕</td><td><input class="cell-input" value="CLLC" onchange="updateCell('completed::i_guz13ej::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_guz13ej::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_guz13ej::advisor',this.value)"></td><td><input class="cell-input" value="Tuesday meeting b/w Charles and Aly" onchange="updateCell('completed::i_guz13ej::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_6lmwhyy',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_6lmwhyy')">✕</td><td><input class="cell-input" value="Genuity Loan" onchange="updateCell('completed::i_6lmwhyy::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_6lmwhyy::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_6lmwhyy::advisor',this.value)"></td><td><input class="cell-input" value="Sent Model to Client" onchange="updateCell('completed::i_6lmwhyy::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_dl9pjqz',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_dl9pjqz')">✕</td><td><input class="cell-input" value="AAE" onchange="updateCell('completed::i_dl9pjqz::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_dl9pjqz::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_dl9pjqz::advisor',this.value)"></td><td><input class="cell-input" value="Had call with Shobo" onchange="updateCell('completed::i_dl9pjqz::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_e8afscx',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_e8afscx')">✕</td><td><input class="cell-input" value="Holborn" onchange="updateCell('completed::i_e8afscx::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_e8afscx::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_e8afscx::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on feedback from Steve on Quote" onchange="updateCell('completed::i_e8afscx::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_txdeta2',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_txdeta2')">✕</td><td><input class="cell-input" value="Sandy Client - Canada" onchange="updateCell('completed::i_txdeta2::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_txdeta2::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_txdeta2::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_txdeta2::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_aq0qilo',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_aq0qilo')">✕</td><td><input class="cell-input" value="GIZ (Khurram)" onchange="updateCell('completed::i_aq0qilo::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_aq0qilo::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_aq0qilo::advisor',this.value)"></td><td><input class="cell-input" value="Develop Proposal" onchange="updateCell('completed::i_aq0qilo::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_0fi51p3',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_0fi51p3')">✕</td><td><input class="cell-input" value="WhiteShield" onchange="updateCell('completed::i_0fi51p3::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_0fi51p3::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_0fi51p3::advisor',this.value)"></td><td><input class="cell-input" value="Sent draft" onchange="updateCell('completed::i_0fi51p3::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_isgw9dy',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_isgw9dy')">✕</td><td><input class="cell-input" value="Ideal Group" onchange="updateCell('completed::i_isgw9dy::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_isgw9dy::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_isgw9dy::advisor',this.value)"></td><td><input class="cell-input" value="Quote Sent" onchange="updateCell('completed::i_isgw9dy::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_tbzxpvg',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_tbzxpvg')">✕</td><td><input class="cell-input" value="JBS Summary and Budget" onchange="updateCell('completed::i_tbzxpvg::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_tbzxpvg::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_tbzxpvg::advisor',this.value)"></td><td><input class="cell-input" value="Sent Summary of Facts to Hozeifa" onchange="updateCell('completed::i_tbzxpvg::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_gkacg7p',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_gkacg7p')">✕</td><td><input class="cell-input" value="AD Conference" onchange="updateCell('completed::i_gkacg7p::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_gkacg7p::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_gkacg7p::advisor',this.value)"></td><td><input class="cell-input" value="Five Questions for Charles" onchange="updateCell('completed::i_gkacg7p::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_isr89b5',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_isr89b5')">✕</td><td><input class="cell-input" value="Maestra" onchange="updateCell('completed::i_isr89b5::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_isr89b5::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_isr89b5::advisor',this.value)"></td><td><input class="cell-input" value="Prepare TP draft and share with Johan" onchange="updateCell('completed::i_isr89b5::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_45s5juk',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_45s5juk')">✕</td><td><input class="cell-input" value="Noble House" onchange="updateCell('completed::i_45s5juk::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_45s5juk::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_45s5juk::advisor',this.value)"></td><td><input class="cell-input" value="Follow Up" onchange="updateCell('completed::i_45s5juk::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_hykkj2s',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_hykkj2s')">✕</td><td><input class="cell-input" value="Uganda Loan" onchange="updateCell('completed::i_hykkj2s::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_hykkj2s::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_hykkj2s::advisor',this.value)"></td><td><input class="cell-input" value="Sent info request to JK" onchange="updateCell('completed::i_hykkj2s::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_wexk4ww',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_wexk4ww')">✕</td><td><input class="cell-input" value="Samson Group" onchange="updateCell('completed::i_wexk4ww::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_wexk4ww::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_wexk4ww::advisor',this.value)"></td><td><input class="cell-input" value="Hadi will get back on changes" onchange="updateCell('completed::i_wexk4ww::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_ts5pc00',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_ts5pc00')">✕</td><td><input class="cell-input" value="Jebel Ali Group Proposal" onchange="updateCell('completed::i_ts5pc00::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_ts5pc00::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_ts5pc00::advisor',this.value)"></td><td><input class="cell-input" value="Proposal Sent" onchange="updateCell('completed::i_ts5pc00::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_a0o9vq1',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_a0o9vq1')">✕</td><td><input class="cell-input" value="Durr Traffic" onchange="updateCell('completed::i_a0o9vq1::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_a0o9vq1::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_a0o9vq1::advisor',this.value)"></td><td><input class="cell-input" value="Sent high level scope sketch" onchange="updateCell('completed::i_a0o9vq1::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_s5ge15l',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_s5ge15l')">✕</td><td><input class="cell-input" value="MOU - Wisdom" onchange="updateCell('completed::i_s5ge15l::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_s5ge15l::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_s5ge15l::advisor',this.value)"></td><td><input class="cell-input" value="See edits from Hozeifa" onchange="updateCell('completed::i_s5ge15l::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_no1wg9p',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_no1wg9p')">✕</td><td><input class="cell-input" value="Plumiri" onchange="updateCell('completed::i_no1wg9p::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_no1wg9p::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_no1wg9p::advisor',this.value)"></td><td><input class="cell-input" value="Sent email to Nigina" onchange="updateCell('completed::i_no1wg9p::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_vbu0zkx',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_vbu0zkx')">✕</td><td><input class="cell-input" value="US Tax Return Signatures" onchange="updateCell('completed::i_vbu0zkx::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_vbu0zkx::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_vbu0zkx::advisor',this.value)"></td><td><input class="cell-input" value="Pay Invoice" onchange="updateCell('completed::i_vbu0zkx::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_g65u7qi',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_g65u7qi')">✕</td><td><input class="cell-input" value="Evolution - Jiten - Bahamas" onchange="updateCell('completed::i_g65u7qi::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_g65u7qi::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_g65u7qi::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on calcs from Jitin" onchange="updateCell('completed::i_g65u7qi::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_ftqtfme',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_ftqtfme')">✕</td><td><input class="cell-input" value="Bulk Tainer" onchange="updateCell('completed::i_ftqtfme::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_ftqtfme::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_ftqtfme::advisor',this.value)"></td><td><input class="cell-input" value="Send Revised Scope to MARS" onchange="updateCell('completed::i_ftqtfme::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_n896f99',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_n896f99')">✕</td><td><input class="cell-input" value="UK Expert - Mustafa" onchange="updateCell('completed::i_n896f99::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_n896f99::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_n896f99::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_n896f99::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_xr81vgy',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_xr81vgy')">✕</td><td><input class="cell-input" value="CAPAM" onchange="updateCell('completed::i_xr81vgy::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_xr81vgy::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_xr81vgy::advisor',this.value)"></td><td><input class="cell-input" value="Review Marketing Materials For Training" onchange="updateCell('completed::i_xr81vgy::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_xq6m1wi',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_xq6m1wi')">✕</td><td><input class="cell-input" value="AML Response Questionnaire" onchange="updateCell('completed::i_xq6m1wi::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_xq6m1wi::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_xq6m1wi::advisor',this.value)"></td><td><input class="cell-input" value="Waiting on EL from Rukhsar" onchange="updateCell('completed::i_xq6m1wi::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_y56yk1t',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_y56yk1t')">✕</td><td><input class="cell-input" value="MARS Group - Connected Person Study" onchange="updateCell('completed::i_y56yk1t::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_y56yk1t::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_y56yk1t::advisor',this.value)"></td><td><input class="cell-input" value="Review info sent by AK" onchange="updateCell('completed::i_y56yk1t::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_fjzfoh6',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_fjzfoh6')">✕</td><td><input class="cell-input" value="TP Training - Session 4 Edits" onchange="updateCell('completed::i_fjzfoh6::name',this.value)"></td><td style="background:#fdab3d1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#fdab3d" onclick="openStatusMenu(event,'completed::i_fjzfoh6::status')">Working on it</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_fjzfoh6::advisor',this.value)"></td><td><input class="cell-input" value="Two page draft on Economic Substance" onchange="updateCell('completed::i_fjzfoh6::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_400bfe8',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_400bfe8')">✕</td><td><input class="cell-input" value="Plurimi" onchange="updateCell('completed::i_400bfe8::name',this.value)"></td><td style="background:#c4c4c41a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#c4c4c4" onclick="openStatusMenu(event,'completed::i_400bfe8::status')">Not Started</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_400bfe8::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_400bfe8::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_w037sc9',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_w037sc9')">✕</td><td><input class="cell-input" value="Moby Billing" onchange="updateCell('completed::i_w037sc9::name',this.value)"></td><td style="background:#c4c4c41a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#c4c4c4" onclick="openStatusMenu(event,'completed::i_w037sc9::status')">Not Started</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_w037sc9::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_w037sc9::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_kgjvc29',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_kgjvc29')">✕</td><td><input class="cell-input" value="Aster - Farabi App" onchange="updateCell('completed::i_kgjvc29::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_kgjvc29::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_kgjvc29::advisor',this.value)"></td><td><input class="cell-input" value="Provide Review Comments" onchange="updateCell('completed::i_kgjvc29::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_fefffgg',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_fefffgg')">✕</td><td><input class="cell-input" value="Lucas Play" onchange="updateCell('completed::i_fefffgg::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_fefffgg::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_fefffgg::advisor',this.value)"></td><td><input class="cell-input" value="Introduce you to Francis/Sandy" onchange="updateCell('completed::i_fefffgg::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_80zgdnx',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_80zgdnx')">✕</td><td><input class="cell-input" value="Aster India - Mgmt Fee Review" onchange="updateCell('completed::i_80zgdnx::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_80zgdnx::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_80zgdnx::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_80zgdnx::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_jmyay55',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_jmyay55')">✕</td><td><input class="cell-input" value="Servicing Emitac (Mustafa and AK)" onchange="updateCell('completed::i_jmyay55::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_jmyay55::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_jmyay55::advisor',this.value)"></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_jmyay55::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_9yjhzut',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_9yjhzut')">✕</td><td><input class="cell-input" value="Billing" onchange="updateCell('completed::i_9yjhzut::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_9yjhzut::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_9yjhzut::advisor',this.value)"></td><td><input class="cell-input" value="Aster (March), Index Overseas" onchange="updateCell('completed::i_9yjhzut::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_3fwas3h',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_3fwas3h')">✕</td><td><input class="cell-input" value="Aster - Loyalty Program TP Policy Review" onchange="updateCell('completed::i_3fwas3h::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_3fwas3h::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_3fwas3h::advisor',this.value)"></td><td><input class="cell-input" value="Sent Comments - March 25 2026" onchange="updateCell('completed::i_3fwas3h::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_99ln5c2',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_99ln5c2')">✕</td><td><input class="cell-input" value="Aster - Gift Cards TP Report" onchange="updateCell('completed::i_99ln5c2::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_99ln5c2::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_99ln5c2::advisor',this.value)"></td><td><input class="cell-input" value="Review TP Report form Dhruva" onchange="updateCell('completed::i_99ln5c2::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_do6gjg4',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_do6gjg4')">✕</td><td><input class="cell-input" value="Aster - Medcare App" onchange="updateCell('completed::i_do6gjg4::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_do6gjg4::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_do6gjg4::advisor',this.value)"></td><td><input class="cell-input" value="Email commenting on the IRR and ALP Considerations" onchange="updateCell('completed::i_do6gjg4::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_7nb0u0l',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_7nb0u0l')">✕</td><td><input class="cell-input" value="Mind Valley Management Memo" onchange="updateCell('completed::i_7nb0u0l::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_7nb0u0l::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_7nb0u0l::advisor',this.value)"></td><td><input class="cell-input" value="Finalize from Draft" onchange="updateCell('completed::i_7nb0u0l::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_m1ghvos',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_m1ghvos')">✕</td><td><input class="cell-input" value="Aster - Dr Shahram Memo (Skin III Analysis)" onchange="updateCell('completed::i_m1ghvos::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_m1ghvos::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_m1ghvos::advisor',this.value)"></td><td><input class="cell-input" value="Sent memo on Mar 4 2026" onchange="updateCell('completed::i_m1ghvos::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_fmyqmiq',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_fmyqmiq')">✕</td><td><input class="cell-input" value="BSB" onchange="updateCell('completed::i_fmyqmiq::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_fmyqmiq::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_fmyqmiq::advisor',this.value)"></td><td><input class="cell-input" value="Send Proposal to Ibrahim" onchange="updateCell('completed::i_fmyqmiq::comments',this.value)"></td></tr><tr><td class="row-check"><input type="checkbox" onclick="event.stopPropagation();" onchange="toggleSelectItem('completed','i_id8pmul',this.checked)"></td><td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem('completed','i_id8pmul')">✕</td><td><input class="cell-input" value="Aster" onchange="updateCell('completed::i_id8pmul::name',this.value)"></td><td style="background:#00693E1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:#00693E" onclick="openStatusMenu(event,'completed::i_id8pmul::status')">Done</span></td><td><input class="cell-input" value="" onchange="updateCell('completed::i_id8pmul::advisor',this.value)"></td><td><input class="cell-input" value="DMHMS Management Fee Memo Edits" onchange="updateCell('completed::i_id8pmul::comments',this.value)"></td></tr></tbody></table>
+      <div class="row-add" onclick="addRowQuick('completed')">+ Add item</div></div></div></div>
+  </main>
+</div>
+
+<div class="modal" id="itemModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">New Item</h3>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="status-menu" id="statusMenu" style="left: 869.338px; top: 751.2px;"><div style="background:#00693E" onclick="pickStatus('settled::i_muane28::status','Done')">Done</div><div style="background:#fdab3d" onclick="pickStatus('settled::i_muane28::status','Working on it')">Working on it</div><div style="background:#7d2222" onclick="pickStatus('settled::i_muane28::status','Stuck')">Stuck</div><div style="background:#c4c4c4" onclick="pickStatus('settled::i_muane28::status','Not Started')">Not Started</div><div style="background:#fdab3d" onclick="pickStatus('settled::i_muane28::status','To Issue')">To Issue</div><div style="background:#7d2222" onclick="pickStatus('settled::i_muane28::status','Outstanding')">Outstanding</div><div style="background:#00693E" onclick="pickStatus('settled::i_muane28::status','Paid')">Paid</div><div style="background:#00693E" onclick="pickStatus('settled::i_muane28::status','Attended')">Attended</div><div style="background:#B19CD9" onclick="pickStatus('settled::i_muane28::status','Scoping')">Scoping</div><div style="background:#c4c4c4" onclick="pickStatus('settled::i_muane28::status','')">—</div></div>
+
+<script>
+
+const AUTH_CREDENTIALS = { username:'ssj55', password:'007' };
+let isAuthenticated = false;
+function setLockedUi(locked){
+  const app = document.getElementById('appShell');
+  const login = document.getElementById('loginScreen');
+  if(app) app.classList.toggle('locked', locked);
+  if(login) login.style.display = locked ? 'flex' : 'none';
+}
+function attemptLogin(){
+  const u = (document.getElementById('loginUsername')||{}).value || '';
+  const p = (document.getElementById('loginPassword')||{}).value || '';
+  const err = document.getElementById('loginError');
+  if(u === AUTH_CREDENTIALS.username && p === AUTH_CREDENTIALS.password){
+    isAuthenticated = true;
+    if(err) err.classList.remove('show');
+    setLockedUi(false);
+    const userName = document.getElementById('userName');
+    const userAvatar = document.getElementById('userAvatar');
+    if(userName) userName.textContent = u;
+    if(userAvatar) userAvatar.textContent = u.slice(0,2).toUpperCase();
+    return true;
+  }
+  if(err) err.classList.add('show');
+  return false;
+}
+function logout(){
+  isAuthenticated = false;
+  setLockedUi(true);
+  const p = document.getElementById('loginPassword');
+  if(p) p.value = '';
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && document.getElementById('loginScreen') && document.getElementById('loginScreen').style.display !== 'none') attemptLogin();
+});
+
+const STATUS_COLORS = {"Done":"#00693E","Working on it":"#fdab3d","Stuck":"#7d2222","Not Started":"#c4c4c4","To Issue":"#fdab3d","Outstanding":"#7d2222","Paid":"#00693E","Attended":"#00693E","Scoping":"#B19CD9","Pending":"#fdab3d","":"#c4c4c4"};
+const STATUS_OPTIONS = ["Done","Working on it","Stuck","Not Started","To Issue","Outstanding","Paid","Attended","Scoping","Pending",""];
+
+const DEFAULT_DATA = [{"id":"current_projects","name":"Current Projects","description":"Manage any type of project. Assign owners, set timelines and keep track of where your project stands.","columns":[{"id":"name","title":"Name","type":"text"},{"id":"status","title":"Status","type":"status"},{"id":"advisor","title":"Advisor","type":"text"},{"id":"comments","title":"Comments","type":"text"}],"groups":[{"id":"todo","title":"To-Do","color":"#fdab3d","items":[{"name":"Canadian Tax Return FY 2025 (Need to Fax)","status":"Stuck","comments":"","advisor":"","__id":"i_3g4vsun"},{"name":"Follow up with Taha re Session and Bio/CV","status":"Working on it","comments":"","advisor":"","__id":"i_ye4oaum"},{"name":"RTS","status":"Stuck","comments":"Prepare Scope with and without loan analysis","advisor":"","__id":"i_r1ze7ty"},{"name":"Illusory","status":"Working on it","comments":"Scope - waiting on US Financials","advisor":"","__id":"i_qz22zz3"},{"name":"WIO Artcile","status":"Stuck","comments":"","advisor":"","__id":"i_g8ksfmr"},{"name":"Francis","status":"Stuck","comments":"Draft MOU and send for review","advisor":"","__id":"i_42hus9u"},{"name":"Ziss Pharmacy Rent","status":"Not Started","comments":"Waiting on Data","advisor":"","__id":"i_8o6hyde"},{"name":"Aster - Aster Arabia Referral Fee","status":"Not Started","comments":"Waiting on Data","advisor":"","__id":"i_5w08v7v"},{"name":"Nizar Damji","status":"Not Started","comments":"","advisor":"","__id":"i_znmsu4e"},{"name":"Verofax","status":"Done","comments":"Sent Final EL (per Juby)","advisor":"","__id":"i_sswvvx0"},{"name":"Naval Group","status":"Working on it","comments":"Get buy in from Stefan on final valuation estimate","advisor":"","__id":"i_svf6jye"},{"name":"1.482-7 Review","status":"Stuck","comments":"","advisor":"","__id":"i_b9kwbst"},{"name":"Emitac FY 2025","status":"Stuck","comments":"Follow up with Mary re I/C loan funding","advisor":"","__id":"i_w7ls9cd"},{"name":"Digital Hive","status":"Stuck","comments":"Incorporate info from Carina re pass through costs","advisor":"","__id":"i_oalidv8"},{"name":"Tokai FY 2025","status":"Done","comments":"Sent scope to Mr. Hozeifa","advisor":"","__id":"i_3pxkhlw"},{"name":"BS Group TP Policy Refresh","status":"Working on it","comments":"Develop quotes for Local and Master Files (KSA/UK)","advisor":"","__id":"i_20gy9ao"},{"name":"CRA Returns (Respond to Anis)","status":"Done","comments":"","advisor":"","__id":"i_iuvxm23"},{"name":"Canada Saudi Business Council","status":"Working on it","comments":"Reply","advisor":"","__id":"i_43w1moq"},{"name":"Petroquip","status":"Stuck","comments":"Draft FY 2025","advisor":"","__id":"i_8rdtx9g"},{"name":"Mind Valley","status":"Done","comments":"Finalize from Draft","advisor":"","__id":"i_r089pma"},{"name":"GMG","status":"Working on it","comments":"Waiting on info from Wayne (April 24 2026)","advisor":"","__id":"i_k7x67nh"},{"name":"Eagle Calital","status":"Done","comments":"Sent Scope to Mustafa","advisor":"","__id":"i_5pdh3va"},{"name":"German Standard","status":"Working on it","comments":"Sent reminder to Mr. Yasir for org chart","advisor":"","__id":"i_neo0qn0"},{"name":"Waterseal","status":"Working on it","comments":"Mustafa to set up meeting with Client","advisor":"","__id":"i_5ast12a"},{"name":"Jinkan - identify benchmarking FY 2024 Update","status":"Stuck","comments":"","advisor":"","__id":"i_g404f0m"},{"name":"Index Overseas (FY 2025)","status":"Working on it","comments":"Awaiting instructions from Abbas","advisor":"","__id":"i_cs9el9z"},{"name":"Orlando Sports","status":"Working on it","comments":"Proposal Sent to Client","advisor":"","__id":"i_vrq6n4o"},{"name":"VAT Return","status":"Done","comments":"Pay VAT Amount","advisor":"","__id":"i_v17hqwd"},{"name":"Shrine Chemicals","status":"Stuck","comments":"Review FS from Abbas","advisor":"","__id":"i_s4w3mw3"}]},{"id":"completed","title":"Completed","color":"#00693E","items":[{"name":"Al Azher CP Memo","status":"Done","comments":"Sent Final Draft","advisor":"","__id":"i_52wn10a"},{"name":"ATFX Global","status":"Done","comments":"Waiting on Rukhsar re Local File","advisor":"","__id":"i_y2swhou"},{"name":"Dar Al Bayan Advocates & Legal Consultants","status":"Done","comments":"Draft CP Memo Sent","advisor":"","__id":"i_4jsssel"},{"name":"Prejex - Review Investor Deck","status":"Done","comments":"Sent proposal to Steve","advisor":"","__id":"i_wxjzign"},{"name":"Maestra ME","status":"Done","comments":"Sent draft memo to Steve/Justine","advisor":"","__id":"i_usx6nna"},{"name":"Pepperstone","status":"Done","comments":"Review TP Policy Memo","advisor":"","__id":"i_84byusb"},{"name":"BSBG","status":"Done","comments":"Sent Final Draft","advisor":"","__id":"i_a22eheq"},{"name":"Sanctuary","status":"Done","comments":"Get back with info","advisor":"","__id":"i_3fkc3yb"},{"name":"Jinkan Loan Memo","status":"Done","comments":"Memo Sent","advisor":"","__id":"i_vwvc6bi"},{"name":"NTC","status":"Done","comments":"Fee revised to $3,750","advisor":"","__id":"i_k56qomj"},{"name":"Audited Financial Statements","status":"Done","comments":"Need to send sample KYC procedures","advisor":"","__id":"i_gmbnr5k"},{"name":"CLLC","status":"Done","comments":"Tuesday meeting b/w Charles and Aly","advisor":"","__id":"i_guz13ej"},{"name":"Genuity Loan","status":"Done","comments":"Sent Model to Client","advisor":"","__id":"i_6lmwhyy"},{"name":"AAE","status":"Done","comments":"Had call with Shobo","advisor":"","__id":"i_dl9pjqz"},{"name":"Holborn","status":"Working on it","comments":"Waiting on feedback from Steve on Quote","advisor":"","__id":"i_e8afscx"},{"name":"Sandy Client - Canada","status":"Working on it","comments":"","advisor":"","__id":"i_txdeta2"},{"name":"GIZ (Khurram)","status":"Done","comments":"Develop Proposal","advisor":"","__id":"i_aq0qilo"},{"name":"WhiteShield","status":"Done","comments":"Sent draft","advisor":"","__id":"i_0fi51p3"},{"name":"Ideal Group","status":"Done","comments":"Quote Sent","advisor":"","__id":"i_isgw9dy"},{"name":"JBS Summary and Budget","status":"Done","comments":"Sent Summary of Facts to Hozeifa","advisor":"","__id":"i_tbzxpvg"},{"name":"AD Conference","status":"Done","comments":"Five Questions for Charles","advisor":"","__id":"i_gkacg7p"},{"name":"Maestra","status":"Done","comments":"Prepare TP draft and share with Johan","advisor":"","__id":"i_isr89b5"},{"name":"Noble House","status":"Done","comments":"Follow Up","advisor":"","__id":"i_45s5juk"},{"name":"Uganda Loan","status":"Done","comments":"Sent info request to JK","advisor":"","__id":"i_hykkj2s"},{"name":"Samson Group","status":"Done","comments":"Hadi will get back on changes","advisor":"","__id":"i_wexk4ww"},{"name":"Jebel Ali Group Proposal","status":"Done","comments":"Proposal Sent","advisor":"","__id":"i_ts5pc00"},{"name":"Durr Traffic","status":"Done","comments":"Sent high level scope sketch","advisor":"","__id":"i_a0o9vq1"},{"name":"MOU - Wisdom","status":"Done","comments":"See edits from Hozeifa","advisor":"","__id":"i_s5ge15l"},{"name":"Plumiri","status":"Working on it","comments":"Sent email to Nigina","advisor":"","__id":"i_no1wg9p"},{"name":"US Tax Return Signatures","status":"Working on it","comments":"Pay Invoice","advisor":"","__id":"i_vbu0zkx"},{"name":"Evolution - Jiten - Bahamas","status":"Working on it","comments":"Waiting on calcs from Jitin","advisor":"","__id":"i_g65u7qi"},{"name":"Bulk Tainer","status":"Working on it","comments":"Send Revised Scope to MARS","advisor":"","__id":"i_ftqtfme"},{"name":"UK Expert - Mustafa","status":"Working on it","comments":"","advisor":"","__id":"i_n896f99"},{"name":"CAPAM","status":"Working on it","comments":"Review Marketing Materials For Training","advisor":"","__id":"i_xr81vgy"},{"name":"AML Response Questionnaire","status":"Working on it","comments":"Waiting on EL from Rukhsar","advisor":"","__id":"i_xq6m1wi"},{"name":"MARS Group - Connected Person Study","status":"Working on it","comments":"Review info sent by AK","advisor":"","__id":"i_y56yk1t"},{"name":"TP Training - Session 4 Edits","status":"Working on it","comments":"Two page draft on Economic Substance","advisor":"","__id":"i_fjzfoh6"},{"name":"Plurimi","status":"Not Started","comments":"","advisor":"","__id":"i_400bfe8"},{"name":"Moby Billing","status":"Not Started","comments":"","advisor":"","__id":"i_w037sc9"},{"name":"Aster - Farabi App","status":"Done","comments":"Provide Review Comments","advisor":"","__id":"i_kgjvc29"},{"name":"Lucas Play","status":"Done","comments":"Introduce you to Francis/Sandy","advisor":"","__id":"i_fefffgg"},{"name":"Aster India - Mgmt Fee Review","status":"Done","comments":"","advisor":"","__id":"i_80zgdnx"},{"name":"Servicing Emitac (Mustafa and AK)","status":"Done","comments":"","advisor":"","__id":"i_jmyay55"},{"name":"Billing","status":"Done","comments":"Aster (March), Index Overseas","advisor":"","__id":"i_9yjhzut"},{"name":"Aster - Loyalty Program TP Policy Review","status":"Done","comments":"Sent Comments - March 25 2026","advisor":"","__id":"i_3fwas3h"},{"name":"Aster - Gift Cards TP Report","status":"Done","comments":"Review TP Report form Dhruva","advisor":"","__id":"i_99ln5c2"},{"name":"Aster - Medcare App","status":"Done","comments":"Email commenting on the IRR and ALP Considerations","advisor":"","__id":"i_do6gjg4"},{"name":"Mind Valley Management Memo","status":"Done","comments":"Finalize from Draft","advisor":"","__id":"i_7nb0u0l"},{"name":"Aster - Dr Shahram Memo (Skin III Analysis)","status":"Done","comments":"Sent memo on Mar 4 2026","advisor":"","__id":"i_m1ghvos"},{"name":"BSB","status":"Done","comments":"Send Proposal to Ibrahim","advisor":"","__id":"i_fmyqmiq"},{"name":"Aster","status":"Done","comments":"DMHMS Management Fee Memo Edits","advisor":"","__id":"i_id8pmul"}]}]},{"id":"narda_tasks","name":"Narda Tasks","description":"Tasks assigned to Narda.","columns":[{"id":"name","title":"Name","type":"text"},{"id":"person","title":"Person","type":"person"},{"id":"status","title":"Status","type":"status"}],"groups":[{"id":"todo","title":"To Do","color":"#fdab3d","items":[{"name":"GMG Report Update with New Financial Data","status":"Working on it","person":"","__id":"i_joabrxq"},{"name":"Hopeline TP Memo Formating - Paragraphs","status":"Stuck","person":"","__id":"i_wxtq04j"},{"name":"Incorporate TM Royalty into Naval TM Valuation Report","status":"","person":"","__id":"i_y9idboq"},{"name":"Update EMITAC FY 2025 report with new numbers (Starting at Exhibit 9)","status":"Stuck","person":"","__id":"i_3ud1179"}]},{"id":"completed","title":"Completed","color":"#00693E","items":[{"name":"Mindvalley CP Tables and Appendix","status":"Done","person":"","__id":"i_v8cin51"},{"name":"Develop machinery distribution set for Index Overseas","status":"Done","person":"","__id":"i_7r8jvf6"},{"name":"Petroquip CP Tables FY 2024","status":"Done","person":"","__id":"i_c7jlw5j"},{"name":"Check NA and EU IT Benchmarking Ratio Calcs","status":"Done","person":"","__id":"i_pkfvy9r"},{"name":"Hopeline FY 2025 Update","status":"Done","person":"","__id":"i_rxjwy9j"},{"name":"Check Carina Cost Allocations","status":"Done","person":"","__id":"i_s03qmbw"},{"name":"Valuation Language Extraction (Viavi)","status":"Done","person":"","__id":"i_39eo4xn"},{"name":"RoyaltyStat Search Review (Naval)","status":"Done","person":"","__id":"i_hsn53wr"},{"name":"Tally IRAP Submission Hours","status":"Done","person":"","__id":"i_8tslcya"},{"name":"Get agreements for the Royalty Search (Digital Hive)","status":"Done","person":"","__id":"i_3kq1355"},{"name":"Find Duplicate Trademarks in Naval Data","status":"Done","person":"","__id":"i_uhzk5ou"},{"name":"Incorporate Technology Royalty Into Appendices (Digital Hive)","status":"Done","person":"","__id":"i_87wg7tn"},{"name":"Incorporate NA Sales and Marketing Comps in Appendices","status":"Done","person":"","__id":"i_jmuyw0k"},{"name":"Check NA Sales and Marketing Comp Calcs","status":"Done","person":"","__id":"i_jugw3uh"}]}]},{"id":"billing_2026","name":"Billing (2026)","description":"Track outstanding and settled invoices.","columns":[{"id":"name","title":"Name","type":"text"},{"id":"advisor","title":"Advisor","type":"text"},{"id":"status","title":"Status","type":"status"},{"id":"total","title":"Total ($)","type":"number"},{"id":"total_aed","title":"Total AED","type":"formula"}],"groups":[{"id":"outstanding","title":"Outstanding Invoices","color":"#7d2222","items":[{"name":"Aster April 2026","advisor":"","status":"To Issue","total":"1305","total_aed":4792.61,"__id":"i_tu5brrs"},{"name":"Aster March 2026","advisor":"","status":"To Issue","total":"1318","total_aed":4840.35,"__id":"i_pt40e9h"},{"name":"Hopeline FY 2025","advisor":"","status":"Not Started","total":"1500","total_aed":5508.75,"__id":"i_tjph8nf"},{"name":"Index Overseas FY 2025","advisor":"Wisdom","status":"Outstanding","total":"1675","total_aed":6151.44,"__id":"i_mvwu857"},{"name":"Petroquip FY 2025","advisor":"","status":"Not Started","total":"850","total_aed":3121.62,"__id":"i_gjlipv9"},{"name":"GMG TP Memo","advisor":"","status":"Not Started","total":"1675","total_aed":6151.44,"__id":"i_ragl65m"},{"name":"Petroquip FY 2024","advisor":"","status":"To Issue","total":"1150","total_aed":4223.38,"__id":"i_ccvky2v"},{"name":"Maestra Ad Hoc","advisor":"Evolution","status":"To Issue","total":"2962","total_aed":10877.94,"__id":"i_ncvwcyk"},{"name":"EMITAC (2 of 2)","advisor":"","status":"To Issue","total":"1625","total_aed":5967.81,"__id":"i_j81d9fh"},{"name":"Verofax","advisor":"","status":"Outstanding","total":"2850","total_aed":10466.62,"__id":"i_3vnch0r"},{"name":"Naval (1 of 2)","advisor":"","status":"To Issue","total":"6250","total_aed":22953.12,"__id":"i_7lr9ziw"},{"name":"Naval (2 of 2)","advisor":"","status":"To Issue","total":"6250","total_aed":22953.12,"__id":"i_7bhqx7v"},{"name":"Digital Hive (2 of 2)","advisor":"","status":"Not Started","total":"5750","total_aed":21116.88,"__id":"i_9lgf7ho"},{"__id":"i_qdzssli","name":"Test","advisor":"","status":"Scoping","total":"","total_aed":""}]},{"id":"settled","title":"Settled Invoices","color":"#00693E","items":[{"name":"Aster (Nov)","advisor":"","status":"Paid","total":"3913","total_aed":14370.49,"__id":"i_lq60m3d"},{"name":"Veling Group","advisor":"Evolution","status":"Paid","total":"4740","total_aed":17407.65,"__id":"i_2x7nfrf"},{"name":"Aster (Dec)","advisor":"","status":"Paid","total":"3050","total_aed":11201.12,"__id":"i_kplh9lt"},{"name":"EMITAC (1 of 2)","advisor":"","status":"Paid","total":"1625","total_aed":5967.81,"__id":"i_8548cbo"},{"name":"Aster (Feb 2026)","advisor":"","status":"Paid","total":"2560","total_aed":9401.6,"__id":"i_4u3ejif"},{"name":"MindValley Connected Person Memo","advisor":"IBC","status":"Paid","total":"1450","total_aed":5325.12,"__id":"i_oj2et0f"},{"name":"Digital Hive (1 of 2)","advisor":"","status":"Paid","total":"5750","total_aed":21116.88,"__id":"i_do3en90"},{"name":"MindValley (2 of 2)","advisor":"IBC","status":"Paid","total":"3225","total_aed":11843.81,"__id":"i_mircz41"},{"name":"Royalty Stat - Benchmarking Advance (TP Labs)","advisor":"","status":"Paid","total":"650","total_aed":2387.12,"__id":"i_n3d2y0f"},{"__id":"i_muane28","name":"Test","advisor":"","status":"","total":"","total_aed":""}]}]},{"id":"bbc_quarterly","name":"BBC Quarterly Performance","description":"Quarterly budget vs performance tracking.","columns":[{"id":"name","title":"Name","type":"text"},{"id":"person","title":"Person","type":"person"},{"id":"budget","title":"Budget","type":"number"},{"id":"performance","title":"Performance","type":"number"}],"groups":[{"id":"main","title":"2026 Quarters","color":"#579bfc","items":[{"name":"Q1 2026","person":"","budget":"45000","performance":"50000","__id":"i_l6igz30"},{"name":"Q2 2026","person":"","budget":"90000","performance":"","__id":"i_nmyrflg"},{"name":"Q3 2026","person":"","budget":"135000","performance":"","__id":"i_xe217y6"},{"name":"Q4 2026","person":"","budget":"180000","performance":"","__id":"i_nghehc3"}]}]},{"id":"biz_dev_2026","name":"Business Development 2026","description":"Business development targets and tracking for 2026.","columns":[{"id":"name","title":"Name","type":"text"},{"id":"person","title":"Person","type":"person"},{"id":"status","title":"Status","type":"status"},{"id":"date","title":"Date","type":"date"}],"groups":[{"id":"events","title":"Formal Events (12 per year)","color":"#7d2222","items":[{"name":"CBC AD (Wealth Planning)","person":"","status":"Attended","date":"2026-02-10","__id":"i_1cmtvvq"},{"name":"KSA TP Webinar with Hundt","person":"","status":"Attended","date":"2025-09-17","__id":"i_jfeoet4"},{"name":"APA Webinar","person":"","status":"Attended","date":"2025-09-15","__id":"i_as5iey0"}]},{"id":"articles","title":"Articles (Target 6 per year)","color":"#fdab3d","items":[{"name":"Article 1","person":"","status":"","date":"2026-02-12","__id":"i_c95t4ex"},{"name":"Article 2","person":"","status":"","date":"2026-02-12","__id":"i_mw93xes"},{"name":"Article 3","person":"","status":"","date":"","__id":"i_kdxi5d2"},{"name":"Article 4","person":"","status":"","date":"","__id":"i_w5zbv1u"},{"name":"Article 5","person":"","status":"","date":"","__id":"i_fwe3axj"},{"name":"Article 6","person":"","status":"","date":"","__id":"i_2hljowe"}]},{"id":"meetings","title":"Individual Meetings (30 per year)","color":"#579bfc","items":[{"name":"Craig Mason (Cornell)","person":"","status":"Attended","date":"2026-02-13","__id":"i_72umlwh"},{"name":"Taha Baqai","person":"","status":"Attended","date":"2026-04-06","__id":"i_8fzgqk5"},{"name":"Yen Dang - Aspen Valuations","person":"","status":"Attended","date":"","__id":"i_9zc5as4"},{"name":"Morial Shah","person":"","status":"","date":"","__id":"i_zmbgsg0"}]},{"id":"linkedin","title":"LinkedIn Posts","color":"#a25ddc","items":[{"name":"KSA Webinar","person":"","status":"Attended","date":"","__id":"i_500hfup"},{"name":"Post 2","person":"","status":"","date":"","__id":"i_8915p2h"},{"name":"Post 3","person":"","status":"","date":"","__id":"i_tnnfk7s"}]}]},{"id":"jinkan_board","name":"Jinkan Board","description":"Track Jinkan client transactions and status.","columns":[{"id":"client","title":"Client","type":"text"},{"id":"transaction","title":"Transaction","type":"text"},{"id":"years","title":"Years","type":"text"},{"id":"status","title":"Status","type":"status"}],"groups":[{"id":"jinkan_main","title":"Transactions","color":"#0073ea","items":[{"client":"EMITAC","transaction":"Management Services","years":"2023 to 2025","status":"Pending","__id":"i_bb1mzxh"},{"client":"EMITAC","transaction":"IT Services","years":"2023 to 2025","status":"Pending","__id":"i_byuyh2m"},{"client":"BSB","transaction":"Staffinf","years":"2023 to 2025","status":"Pending","__id":"i_xwnqewy"}]}]},{"id":"colab_board","name":"COLAB Board","description":"Daily COLAB amounts (PKR).","columns":[{"id":"year","title":"Year","type":"text"},{"id":"month","title":"Month","type":"text"},{"id":"day","title":"Day","type":"text"},{"id":"amount","title":"Amount (PKR)","type":"number"},{"id":"status","title":"Status","type":"status"}],"groups":[{"id":"colab_main","title":"Entries","color":"#00693E","items":[{"year":"2026","month":"May","day":"4","amount":2000,"status":"","__id":"i_087wnfz"}]}]}];
+
+let state = { billingVat:{"enabled":true,"rate":5}, billingTarget:{"annual":180000}, selectedItems:{}, columnFilters:{},
+  boards: [], activeBoardId:null, activeTab:'main',
+  editing:null
+};
+
+
+function isBillingActive(){ try { var b = (typeof getBoard==='function')?getBoard():null; return !!(b && (b.id==='billing_2026' || (b.name && b.name.toLowerCase().includes('billing')))); } catch(e){ return false; } }
+function setVatEnabled(v){ state.billingVat.enabled = !!v; renderView(); }
+function setVatRate(v){ var n = parseFloat(v); state.billingVat.rate = isNaN(n)?0:n; renderView(); }
+function vatMultiplier(){ return (state.billingVat && state.billingVat.enabled) ? (1 + (parseFloat(state.billingVat.rate)||0)/100) : 1; }
+function vatBadgeHtml(){ return (state.billingVat && state.billingVat.enabled) ? (" <span class='vat-badge'>incl. VAT " + (state.billingVat.rate) + "%</span>") : ''; }
+function vatPanelHtml(){
+  if(!isBillingActive()) return '';
+  var checked = state.billingVat.enabled ? 'checked' : '';
+  return "<div class='vat-panel'>" +
+    "<label class='vat-switch'><input type='checkbox' " + checked + " onchange=\"setVatEnabled(this.checked)\"/><span class='vat-slider'></span></label>" +
+    "<span>Add VAT</span><span>Rate</span>" +
+    "<input type='number' min='0' step='0.01' value='" + state.billingVat.rate + "' onchange=\"setVatRate(this.value)\"/>" +
+    "<span>%</span></div>";
+}
+
+
+function setBillingTarget(v){ var n = parseFloat(v); state.billingTarget.annual = isNaN(n)?0:n; renderView(); }
+function dayOfYear(d){ var start = new Date(d.getFullYear(),0,0); var diff = d - start; return Math.floor(diff/86400000); }
+function renderBillingChart(b){
+  if(!b || !(b.id==='billing_2026' || (b.name && b.name.toLowerCase().includes('billing')))) return '';
+  var statusTotals = {};
+  var grand = 0;
+  b.groups.forEach(function(g){
+    g.items.forEach(function(it){
+      var raw = parseFloat(String((it.total==null?'':it.total)).replace(/[^0-9.\-]/g,''))||0;
+      var amt = raw;
+      var s = it.status || 'Scoping';
+      statusTotals[s] = (statusTotals[s]||0) + amt;
+      grand += amt;
+    });
+  });
+  var today = new Date();
+  var doy = dayOfYear(today);
+  var daysInYear = ((today.getFullYear() % 4 === 0 && today.getFullYear() % 100 !== 0) || today.getFullYear() % 400 === 0) ? 366 : 365;
+  var target = (parseFloat(state.billingTarget.annual)||0) * (doy/daysInYear);
+  var maxVal = Math.max(grand, target, 1);
+  var fmt = function(n){ return '$' + n.toLocaleString(undefined,{minimumFractionDigits:0, maximumFractionDigits:0}); };
+  var fmt2 = function(n){ return '$' + n.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}); };
+
+  // Build stacked segments
+  var keys = Object.keys(statusTotals).filter(function(k){ return statusTotals[k] > 0; });
+  // Sort biggest first so largest segment at the bottom
+  keys.sort(function(a,bk){ return statusTotals[bk] - statusTotals[a]; });
+  var segHtml = '';
+  if(keys.length === 0){
+    segHtml = '<div class="bc-seg only" style="background:#c4c4c4; height:100%;">$0</div>';
+  } else {
+    keys.forEach(function(k, idx){
+      var pct = (statusTotals[k] / maxVal) * 100;
+      var color = (typeof STATUS_COLORS !== 'undefined' && STATUS_COLORS[k]) ? STATUS_COLORS[k] : '#c4c4c4';
+      var cls = 'bc-seg';
+      if(keys.length === 1) cls += ' only';
+      segHtml += '<div class="' + cls + '" style="background:' + color + '; height:' + pct.toFixed(2) + '%;" title="' + escapeHtml(k) + ': ' + fmt2(statusTotals[k]) + '">' + escapeHtml(k) + ' ' + fmt(statusTotals[k]) + '</div>';
+    });
+  }
+
+  var targetPct = (target / maxVal) * 100;
+  var targetSeg = '<div class="bc-seg only" style="background:#C2D69B; color:#323338; height:' + targetPct.toFixed(2) + '%;" title="Prorated Target: ' + fmt2(target) + '">Target ' + fmt(target) + '</div>';
+
+  // Y-axis labels (5 ticks)
+  var ticks = [0, 0.25, 0.5, 0.75, 1].map(function(p){ return { p:p, v: maxVal*p }; });
+  var yHtml = ticks.map(function(t){ return '<div style="bottom:' + (t.p*100) + '%;">' + fmt(t.v) + '</div>'; }).join('');
+
+  // Legend (status colors used + target)
+  var legend = keys.map(function(k){
+    var color = (typeof STATUS_COLORS !== 'undefined' && STATUS_COLORS[k]) ? STATUS_COLORS[k] : '#c4c4c4';
+    return '<span><span class="sw" style="background:' + color + '"></span>' + escapeHtml(k) + '</span>';
+  }).join('');
+  legend += '<span><span class="sw" style="background:#0073ea"></span>Prorated Target</span>';
+
+  var sub = 'Actual (Total $) stacked by Status vs Prorated Target Annual Fees · As of ' + today.toDateString() + ' · Day ' + doy + ' of ' + daysInYear + ' (' + ((doy/daysInYear)*100).toFixed(1) + '% of year)';
+  
+  return '' +
+    '<div class="billing-chart">' +
+      '<div class="bc-title">Actual vs Prorated Target</div>' +
+      
+      '<div class="bc-stats">' +'<div class="bc-stat">' + fmt2(grand) + '<span class="bc-sub-line" style="color:' + (grand>=target?'#037f4c':'#7d2222') + '">' + (grand>=target?('+'+fmt2(grand-target)+' surplus'):('-'+fmt2(target-grand)+' gap')) + '</span></div>' +'<div class="bc-stat">' + fmt2(target) + '<span class="bc-sub-line" style="color:#676879">Prorated Target</span></div>' +'</div>' +'<div class="bc-wrap">' +
+        '<div class="bc-yaxis">' + yHtml + '</div>' +
+        '<div class="bc-bar">' +
+          
+          segHtml +
+          '<div class="bc-bar-label">Actual</div>' +
+        '</div>' +
+        '<div class="bc-bar">' +
+          
+          targetSeg +
+          '<div class="bc-bar-label">Target (Prorated)</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bc-legend">' + legend + '</div>' +
+    '</div>';
+}
+function billingTargetPanelHtml(){
+  if(!isBillingActive()) return '';
+  return "<div class='vat-panel'><span>Target Annual Fees</span><span>$</span>" +
+    "<input type='number' min='0' step='100' value='" + state.billingTarget.annual + "' onchange=\"setBillingTarget(this.value)\" style='width:110px'/>" +
+    "<span style='color:#888;font-size:11px;margin-left:8px'>(sourced from target.json on each load)</span></div>";
+}
+
+
+function isItemSelected(gid, iid){ var b=getBoard(); if(!b) return false; var sel=(state.selectedItems[b.id]||{})[gid]||{}; return !!sel[iid]; }
+function isGroupAllSelected(g){ var b=getBoard(); if(!b||!g||g.items.length===0) return false; var sel=(state.selectedItems[b.id]||{})[g.id]||{}; return g.items.every(function(it){ return sel[it.__id]; }); }
+function toggleSelectItem(gid, iid, on){
+  var b=getBoard(); if(!b) return;
+  state.selectedItems[b.id] = state.selectedItems[b.id] || {};
+  state.selectedItems[b.id][gid] = state.selectedItems[b.id][gid] || {};
+  if(on) state.selectedItems[b.id][gid][iid] = true;
+  else delete state.selectedItems[b.id][gid][iid];
+  renderSelectBar();
+}
+function toggleSelectGroup(gid, on){
+  var b=getBoard(); if(!b) return;
+  var g=b.groups.find(function(x){return x.id===gid;}); if(!g) return;
+  state.selectedItems[b.id] = state.selectedItems[b.id] || {};
+  state.selectedItems[b.id][gid] = state.selectedItems[b.id][gid] || {};
+  if(on) g.items.forEach(function(it){ state.selectedItems[b.id][gid][it.__id]=true; });
+  else state.selectedItems[b.id][gid] = {};
+  renderView();
+}
+function clearSelection(){ var b=getBoard(); if(!b) return; state.selectedItems[b.id] = {}; renderView(); }
+function getSelectedRefs(){
+  var b=getBoard(); if(!b) return [];
+  var refs=[]; var sel=state.selectedItems[b.id]||{};
+  Object.keys(sel).forEach(function(gid){
+    var inner=sel[gid]||{};
+    Object.keys(inner).forEach(function(iid){ if(inner[iid]) refs.push({gid:gid,iid:iid}); });
+  });
+  return refs;
+}
+function moveSelectedTo(targetGid){
+  var b=getBoard(); if(!b||!targetGid) return;
+  var target=b.groups.find(function(g){return g.id===targetGid;}); if(!target) return;
+  var refs=getSelectedRefs(); if(refs.length===0) return;
+  refs.forEach(function(r){
+    if(r.gid===targetGid) return;
+    var src=b.groups.find(function(g){return g.id===r.gid;}); if(!src) return;
+    var idx=src.items.findIndex(function(it){return it.__id===r.iid;});
+    if(idx>=0){ var moved=src.items.splice(idx,1)[0]; target.items.push(moved); }
+  });
+  state.selectedItems[b.id] = {};
+  save(); renderView();
+}
+function renderSelectBar(){
+  var bar=document.getElementById('selectBar');
+  if(!bar){ bar=document.createElement('div'); bar.id='selectBar'; bar.className='select-bar'; document.body.appendChild(bar); }
+  var b=getBoard(); var refs=getSelectedRefs();
+  if(!b||refs.length===0){ bar.classList.remove('show'); bar.innerHTML=''; return; }
+  var groupOptions=b.groups.map(function(g){ return '<option value="'+g.id+'">'+escapeHtml(g.title)+'</option>'; }).join('');
+  bar.innerHTML = '<span class="sb-count">'+refs.length+' selected</span>' +
+    '<span>Move to:</span>' +
+    '<select id="selMoveTarget">'+groupOptions+'</select>' +
+    '<button onclick="moveSelectedTo(document.getElementById(\'selMoveTarget\').value)">Move</button>' +
+    '<button class="ghost" onclick="clearSelection()">Clear</button>';
+  bar.classList.add('show');
+}
+function rowCheckCell(gid, iid){
+  var checked = isItemSelected(gid, iid) ? ' checked' : '';
+  return '<td class="row-check"><input type="checkbox"' + checked + ' onclick="event.stopPropagation();" onchange="toggleSelectItem(\''+gid+'\',\''+iid+'\',this.checked)"/></td>';
+}
+function headCheckCell(g){
+  var checked = isGroupAllSelected(g) ? ' checked' : '';
+  return '<th class="row-check"><input type="checkbox"' + checked + ' onchange="toggleSelectGroup(\''+g.id+'\',this.checked)"/></th>';
+}
+
+
+function getColFilter(boardId, colId){ var b = state.columnFilters[boardId]||{}; return b[colId]||''; }
+function setColFilter(colId, val){
+  var b = getBoard(); if(!b) return;
+  state.columnFilters[b.id] = state.columnFilters[b.id] || {};
+  if(val) state.columnFilters[b.id][colId] = val;
+  else delete state.columnFilters[b.id][colId];
+  save(); renderView();
+  // Refocus the input
+  setTimeout(function(){
+    var el = document.querySelector('input.filter-input[data-col="'+colId+'"]');
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 0);
+}
+function clearColumnFilters(){
+  var b = getBoard(); if(!b) return;
+  state.columnFilters[b.id] = {};
+  save(); renderView();
+}
+function itemMatchesFilters(b, it){
+  var f = state.columnFilters[b.id]||{};
+  var keys = Object.keys(f);
+  if(keys.length===0) return true;
+  return keys.every(function(cid){
+    var needle = String(f[cid]||'').toLowerCase().trim();
+    if(!needle) return true;
+    var hay = String(it[cid]==null?'':it[cid]).toLowerCase();
+    return hay.includes(needle);
+  });
+}
+function filterRowHtml(b, g){
+  var cells = b.columns.map(function(c){
+    var val = getColFilter(b.id, c.id);
+    var safe = String(val||'').replace(/"/g,'&quot;');
+    return '<th><input class="filter-input" data-col="'+c.id+'" placeholder="Filter '+escapeHtml(c.title)+'" value="'+safe+'" oninput="setColFilter(\''+c.id+'\', this.value)"/></th>';
+  }).join('');
+  var hasAny = Object.keys(state.columnFilters[b.id]||{}).length > 0;
+  var clearCell = '<th class="filter-clear-btn"' + (hasAny ? ' onclick="clearColumnFilters()" title="Clear all column filters"' : '') + '>' + (hasAny?'✕':'') + '</th>';
+  return '<tr class="filter-row"><th></th>' + clearCell + cells + '</tr>';
+}
+
+async function load() {
+  try {
+    const res = await fetch('/.netlify/functions/state');
+    const cloud = await res.json();
+    if (cloud && cloud.boards && Array.isArray(cloud.boards)) {
+      state.boards = cloud.boards;
+      state.activeBoardId = cloud.activeBoardId || (state.boards[0] && state.boards[0].id);
+      state.activeTab = cloud.activeTab || 'main';
+      state.billingVat = cloud.billingVat || state.billingVat;
+      state.billingTarget = cloud.billingTarget || state.billingTarget;
+      state.columnFilters = cloud.columnFilters || {};
+      state.selectedItems = cloud.selectedItems || {};
+      return;
+    }
+  } catch(e) { console.warn('Cloud load failed, falling back', e); }
+  try {
+    const local = localStorage.getItem('flowappstatev1');
+    if (local) {
+      const parsed = JSON.parse(local);
+      if (parsed && parsed.boards && Array.isArray(parsed.boards)) {
+        state.boards = parsed.boards;
+        state.activeBoardId = parsed.activeBoardId || (state.boards[0] && state.boards[0].id);
+        state.activeTab = parsed.activeTab || 'main';
+        state.billingVat = parsed.billingVat || state.billingVat;
+        state.billingTarget = parsed.billingTarget || state.billingTarget;
+        state.columnFilters = parsed.columnFilters || {};
+        state.selectedItems = parsed.selectedItems || {};
+        return;
+      }
+    }
+  } catch(e){}
+  state.boards = structuredClone(DEFAULT_DATA);
+  state.activeBoardId = state.boards[0] && state.boards[0].id;
+  state.activeTab = 'main';
+  state.selectedItems = {};
+  state.columnFilters = {};
+}
+function exportStateJson(){
+  var payload = {
+    boards: state.boards,
+    activeBoardId: state.activeBoardId,
+    activeTab: state.activeTab,
+    billingVat: state.billingVat,
+    billingTarget: state.billingTarget,
+    columnFilters: state.columnFilters,
+    selectedItems: state.selectedItems,
+    STATUS_OPTIONS: STATUS_OPTIONS,
+    STATUS_COLORS: STATUS_COLORS,
+    _exportedAt: new Date().toISOString()
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'flow-app-state-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function saveAsHtml(){
+  try {
+    var doc = '<!doctype html>\n' + document.documentElement.outerHTML;
+    // Build new DEFAULT_DATA payload from current state
+    var newDefaults = JSON.stringify(state.boards);
+    var newOptions = JSON.stringify(STATUS_OPTIONS);
+    var newColors = JSON.stringify(STATUS_COLORS);
+    var newVat = JSON.stringify(state.billingVat);
+    var newTarget = JSON.stringify(state.billingTarget);
+    // Replace DEFAULT_DATA literal
+    doc = doc.replace(/const DEFAULT_DATA = (\[[\s\S]*?\]);/, function(){ return 'const DEFAULT_DATA = ' + newDefaults + ';'; });
+    // Replace STATUS_OPTIONS literal
+    doc = doc.replace(/STATUS_OPTIONS = \[[^\]]*\];/, 'STATUS_OPTIONS = ' + newOptions + ';');
+    // Replace STATUS_COLORS object (first occurrence after 'STATUS_COLORS = ')
+    doc = doc.replace(/STATUS_COLORS = \{[\s\S]*?\};/, 'STATUS_COLORS = ' + newColors + ';');
+    // Replace billingVat and billingTarget defaults inside state initializer
+    doc = doc.replace(/billingVat:\s*\{[^}]*\}/, 'billingVat:' + newVat);
+    doc = doc.replace(/billingTarget:\s*\{[^}]*\}/, 'billingTarget:' + newTarget);
+    var blob = new Blob([doc], {type:'text/html'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'flow-app-' + new Date().toISOString().slice(0,10) + '.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  } catch(e){ alert('Save as HTML failed: ' + e.message); }
+}
+
+function importStateJson(){
+  var inp = document.createElement('input');
+  inp.type='file'; inp.accept='application/json,.json';
+  inp.onchange = function(){
+    var file = inp.files && inp.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var p = JSON.parse(reader.result);
+        if(!p || !p.boards){ alert('Invalid Flow state file.'); return; }
+        if(!confirm('Import this file? Your current data will be replaced.')) return;
+        state.boards = p.boards;
+        state.activeBoardId = p.activeBoardId || (state.boards[0] && state.boards[0].id);
+        state.activeTab = p.activeTab || 'main';
+        if(p.billingVat) state.billingVat = p.billingVat;
+        if(p.billingTarget) state.billingTarget = p.billingTarget;
+        state.columnFilters = p.columnFilters || {};
+        state.selectedItems = p.selectedItems || {};
+        if(Array.isArray(p.STATUS_OPTIONS)){ STATUS_OPTIONS.length = 0; Array.prototype.push.apply(STATUS_OPTIONS, p.STATUS_OPTIONS); }
+        if(p.STATUS_COLORS && typeof p.STATUS_COLORS === 'object'){
+          Object.keys(STATUS_COLORS).forEach(function(k){ delete STATUS_COLORS[k]; });
+          Object.keys(p.STATUS_COLORS).forEach(function(k){ STATUS_COLORS[k] = p.STATUS_COLORS[k]; });
+        }
+        save(); renderView();
+      } catch(e){ alert('Could not parse file: '+e.message); }
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+function resetAllToDefaults(){
+  if(!confirm('Reset ALL boards to defaults? This will erase saved data.')) return;
+  try { localStorage.removeItem('flowappstatev1'); } catch(e){}
+  state.boards = structuredClone(DEFAULT_DATA);
+  state.activeBoardId = state.boards[0] && state.boards[0].id;
+  state.activeTab = 'main';
+  state.billingVat = {enabled:false, rate:5};
+  state.billingTarget = {annual:180000};
+  state.selectedItems = {};
+  state.columnFilters = {};
+  save(); renderView();
+}
+let saveTimer = null;
+async function save() {
+  try { localStorage.setItem('flowappstatev1', JSON.stringify(state)); } catch(e){}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await fetch('/.netlify/functions/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+      });
+    } catch(e) { console.warn('Cloud save failed', e); }
+  }, 600);
+}
+
+function getBoard(){ return state.boards.find(b=>b.id===state.activeBoardId); }
+
+function renderSidebar(){
+  const el = document.getElementById('boardList');
+  el.innerHTML = state.boards.map(b=>`
+    <div class="sb-item ${b.id===state.activeBoardId?'active':''}" onclick="selectBoard('${b.id}')">
+      <span class="ic">▦</span> ${escapeHtml(b.name)}
+    </div>`).join('');
+}
+
+function selectBoard(id){ state.activeBoardId = id; state.activeTab='main'; renderAll(); }
+
+function renderAll(){ renderSidebar(); renderView(); }
+
+function escapeHtml(s){ return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function initials(s){ if(!s) return ''; return s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); }
+
+function renderView(){
+  const b = getBoard(); if(!b) return;
+  const content = document.getElementById('content');
+  const q = document.getElementById('searchInput').value.toLowerCase();
+
+  let html = `
+    <div class="board-header">
+      <div class="board-title">
+        <span class="star">★</span>
+        <span contenteditable="true" onblur="renameBoard(this.innerText)">${escapeHtml(b.name)}</span>
+      </div>
+      <div class="board-desc">${escapeHtml(b.description||'')}</div>
+    </div>
+    <div class="tabs">
+      <div class="tab ${state.activeTab==='main'?'active':''}" onclick="setTab('main')">📋 Main Table</div>
+      <div class="tab ${state.activeTab==='kanban'?'active':''}" onclick="setTab('kanban')">🗂️ Kanban</div>
+      <div class="tab ${state.activeTab==='dash'?'active':''}" onclick="setTab('dash')">📊 Dashboard</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="openItemModal()">+ New Item</button>
+      <button class="btn" onclick="addGroup()">+ Add Group</button>
+      <button class="btn" onclick="exportBoard()">⬇ Export CSV</button>
+      ${vatPanelHtml()}${billingTargetPanelHtml()}<button class="btn" onclick="if(confirm('Reset this board to defaults?')){resetBoard()}">↻ Reset</button><button class="btn" onclick="exportStateJson()">⬇ Export JSON</button><button class="btn" onclick="saveAsHtml()">💾 Save as HTML</button><button class="btn" onclick="importStateJson()">⬆ Import JSON</button><button class="btn" onclick="resetAllToDefaults()">↺ Reset All</button>
+      <button class="btn" onclick="if(confirm('Delete board?'))deleteBoard()">🗑 Delete Board</button>
+    </div>`;
+
+  if(state.activeTab==='main') { html += renderBillingChart(b); html += renderTable(b,q); }
+  else if(state.activeTab==='kanban') html += renderKanban(b,q);
+  else html += renderDashboard(b);
+
+  content.innerHTML = html;
+  renderSelectBar();
+}
+
+function setTab(t){ state.activeTab=t; renderView(); }
+
+function renderTable(b,q){
+  let out = '';
+  b.groups.forEach((g,gi)=>{
+    const items = g.items.filter(it => (!q || Object.values(it).some(v => String(v||'').toLowerCase().includes(q))) && itemMatchesFilters(b, it));
+    out += `
+    <div class="group ${g.collapsed?'collapsed':''}">
+      <div class="group-header" onclick="toggleGroup('${g.id}')">
+        <div class="group-color" style="background:${g.color}"></div>
+        <div class="group-name" style="color:${g.color}">${escapeHtml(g.title)}</div>
+        <div class="group-count">${items.length} items</div>
+        <div class="group-caret">▼</div>
+      </div>
+      <div class="group-body">
+      <table class="board">
+        <thead><tr>${headCheckCell(g)}<th></th>${b.columns.map(function(c){ var ex = (isBillingActive() && state.billingVat.enabled && (c.id==='total' || c.id==='total_aed')) ? vatBadgeHtml() : ''; return '<th>'+escapeHtml(c.title)+ex+'</th>'; }).join('')}</tr>${filterRowHtml(b,g)}</thead>
+        <tbody>`;
+    items.forEach((it,ri)=>{
+      out += '<tr>' + rowCheckCell(g.id, it.__id) + '<td style="text-align:center;color:#c4c4c4;cursor:pointer" title="Delete row" onclick="event.stopPropagation();deleteItem(\''+g.id+'\',\''+it.__id+'\')">✕</td>';
+      b.columns.forEach((c,ci)=>{
+        out += renderCell(b, g, it, c);
+      });
+      out += `</tr>`;
+    });
+    out += `</tbody></table>
+      <div class="row-add" onclick="addRowQuick('${g.id}')">+ Add item</div>`;
+    // totals for number cols
+    const totals = b.columns.filter(c=>c.type==='number').map(c=>{
+      const s = g.items.reduce((a,it)=>a+(parseFloat(it[c.id])||0),0);
+      return `${c.title}: <b>${s.toLocaleString()}</b>`;
+    }).join(' &nbsp; ');
+    if(totals) out += `<div class="group-foot">${totals}</div>`;
+    out += `</div></div>`;
+  });
+  return out;
+}
+
+function renderCell(b,g,it,c){
+  try {
+    var __isBilling = isBillingActive();
+    if (__isBilling) {
+      if (c && c.id === 'total' && c.type === 'number') {
+        var __mult = vatMultiplier();
+        var __id = g.id + '::' + it.__id + '::' + c.id;
+        var __val = (it && it['total']!=null) ? it['total'] : '';
+        var __raw = parseFloat(String(__val).replace(/[^0-9.\-]/g,'')) || 0;
+        var __hint = (__mult !== 1 && __raw)
+          ? '<div style="font-size:11px;color:#676879;text-align:center;padding-bottom:4px;">incl. VAT: ' + (__raw*__mult).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + '</div>'
+          : '';
+        return '<td><div class="money-cell"><span class="money-prefix">$</span><input class="cell-input center" type="number" step="0.01" value="' + escapeHtml(__val) + '" onchange="updateCell(\'' + __id + '\',this.value)"/></div>' + __hint + '</td>';
+      }
+      if (c && c.id === 'total_aed') {
+        var usdRaw = it && it['total'];
+        var usd = parseFloat(String(usdRaw==null?'':usdRaw).replace(/[^0-9.\-]/g,'')) || 0;
+        var aed = usd * vatMultiplier() * 3.6725;
+        var disp = aed.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+        return '<td class="readonly-cell"><span class="money-display">' + disp + '</span></td>';
+      }
+    }
+  } catch(e) {}
+
+  const v = it[c.id]||'';
+  const id = `${g.id}::${it.__id}::${c.id}`;
+  if(c.type==='status'){
+    const color = STATUS_COLORS[v] || '#c4c4c4';
+    return `<td style="background:${v?color:'transparent'}1a;padding:0;text-align:center">
+      <span class="status-pill" style="background:${color}" onclick="openStatusMenu(event,'${id}')">${escapeHtml(v||'—')}</span></td>`;
+  }
+  if(c.type==='person'){
+    const init = initials(v);
+    const color = v?stringColor(v):'#c4c4c4';
+    return `<td><span class="person-chip" style="background:${color}" onclick="editPerson('${id}')" title="${escapeHtml(v)}">${init||'+'}</span></td>`;
+  }
+  if(c.type==='date'){
+    return `<td><input class="cell-input" type="date" value="${escapeHtml(v)}" onchange="updateCell('${id}',this.value)"/></td>`;
+  }
+  if(c.type==='number'){
+    return `<td><input class="cell-input" type="number" value="${escapeHtml(v)}" onchange="updateCell('${id}',this.value)"/></td>`;
+  }
+  return `<td><input class="cell-input" value="${escapeHtml(v)}" onchange="updateCell('${id}',this.value)"/></td>`;
+}
+
+function stringColor(s){
+  let h=0; for(let i=0;i<s.length;i++) h = s.charCodeAt(i)+((h<<5)-h);
+  const palette=['#0073ea','#00693E','#fdab3d','#7d2222','#a25ddc','#579bfc','#037f4c','#bb3354'];
+  return palette[Math.abs(h)%palette.length];
+}
+
+function ensureIds(){
+  state.boards.forEach(b=>b.groups.forEach(g=>g.items.forEach(it=>{ if(!it.__id) it.__id = 'i_'+Math.random().toString(36).slice(2,9); })));
+}
+
+function updateCell(id,val){
+  const [gid,iid,cid] = id.split('::');
+  const b = getBoard();
+  const g = b.groups.find(x=>x.id===gid);
+  const it = g.items.find(x=>x.__id===iid);
+  it[cid] = val; save();
+}
+
+function openStatusMenu(e,id){
+  e.stopPropagation();
+  const menu = document.getElementById('statusMenu');
+  menu.innerHTML = STATUS_OPTIONS.map(s=>`<div style="background:${STATUS_COLORS[s]||'#c4c4c4'}" onclick="pickStatus('${id}','${s}')">${s||'—'}</div>`).join('');
+  const r = e.target.getBoundingClientRect();
+  menu.style.left = r.left+'px'; menu.style.top = (r.bottom+4)+'px';
+  menu.classList.add('show');
+}
+function pickStatus(id,val){ updateCell(id,val); document.getElementById('statusMenu').classList.remove('show'); renderView(); }
+document.addEventListener('click',e=>{ if(!e.target.closest('.status-pill')&&!e.target.closest('.status-menu')) document.getElementById('statusMenu').classList.remove('show'); });
+
+function editPerson(id){
+  const name = prompt('Assign person (name):');
+  if(name!==null){ updateCell(id,name); renderView(); }
+}
+
+function toggleGroup(gid){
+  const b = getBoard(); const g = b.groups.find(x=>x.id===gid);
+  g.collapsed = !g.collapsed; save(); renderView();
+}
+
+
+function deleteItem(gid, iid){
+  if(!confirm('Delete this item?')) return;
+  const b = getBoard(); const g = b.groups.find(x=>x.id===gid); if(!g) return;
+  g.items = g.items.filter(it=>it.__id!==iid);
+  save(); renderView();
+}
+
+function addRowQuick(gid){
+  const b = getBoard(); const g = b.groups.find(x=>x.id===gid);
+  const name = prompt('Item name:'); if(!name) return;
+  const it = {__id:'i_'+Math.random().toString(36).slice(2,9)};
+  b.columns.forEach(c=>it[c.id]='');
+  it[b.columns[0].id]=name;
+  g.items.push(it); save(); renderView();
+}
+
+function addGroup(){
+  const t = prompt('Group title:'); if(!t) return;
+  const b = getBoard();
+  b.groups.push({id:'g_'+Math.random().toString(36).slice(2,7),title:t,color:'#579bfc',items:[]});
+  save(); renderView();
+}
+
+function renameBoard(n){ const b=getBoard(); if(b&&n){ b.name=n.trim(); save(); renderSidebar(); } }
+
+function deleteBoard(){
+  state.boards = state.boards.filter(b=>b.id!==state.activeBoardId);
+  state.activeBoardId = state.boards[0]?.id;
+  save(); renderAll();
+}
+
+function addBoard(){
+  const n = prompt('Board name:'); if(!n) return;
+  const id = 'b_'+Math.random().toString(36).slice(2,7);
+  state.boards.push({
+    id, name:n, description:'', columns:[
+      {id:'name',title:'Client Name',type:'text'},
+      {id:'details',title:'Details',type:'text'},
+      {id:'status',title:'Status',type:'status'},
+      {id:'value',title:'$ Value',type:'number'}
+    ],
+    groups:[{id:'main',title:'Group Title',color:'#579bfc',items:[]}]
+  });
+  state.activeBoardId = id; save(); renderAll();
+}
+
+function resetBoard(){
+  const def = DEFAULT_DATA.find(b=>b.id===state.activeBoardId);
+  if(!def) return;
+  const idx = state.boards.findIndex(b=>b.id===state.activeBoardId);
+  state.boards[idx] = structuredClone(def);
+  ensureIds(); save(); renderView();
+}
+
+function openItemModal(){
+  const b = getBoard();
+  state.editing = {new:true, gid: b.groups[0].id};
+  const fields = document.getElementById('modalFields');
+  fields.innerHTML = `
+    <div class="form-row"><label>Group</label>
+      <select id="f_group">${b.groups.map(g=>`<option value="${g.id}">${escapeHtml(g.title)}</option>`).join('')}</select>
+    </div>` +
+    b.columns.map(c=>{
+      if(c.type==='status') return `<div class="form-row"><label>${escapeHtml(c.title)}</label><select id="f_${c.id}">${STATUS_OPTIONS.map(s=>`<option>${s}</option>`).join('')}</select></div>`;
+      if(c.type==='date') return `<div class="form-row"><label>${escapeHtml(c.title)}</label><input id="f_${c.id}" type="date"/></div>`;
+      if(c.type==='number') return `<div class="form-row"><label>${escapeHtml(c.title)}</label><input id="f_${c.id}" type="number"/></div>`;
+      return `<div class="form-row"><label>${escapeHtml(c.title)}</label><input id="f_${c.id}"/></div>`;
+    }).join('');
+  document.getElementById('modalTitle').innerText='New Item';
+  document.getElementById('itemModal').classList.add('show');
+}
+function closeModal(){ document.getElementById('itemModal').classList.remove('show'); }
+function saveItem(){
+  const b = getBoard();
+  const gid = document.getElementById('f_group').value;
+  const g = b.groups.find(x=>x.id===gid);
+  const it = {__id:'i_'+Math.random().toString(36).slice(2,9)};
+  b.columns.forEach(c=>it[c.id] = document.getElementById('f_'+c.id).value);
+  g.items.push(it); save(); closeModal(); renderView();
+}
+
+function renderKanban(b,q){
+  // group by status
+  const cols = {};
+  STATUS_OPTIONS.forEach(s=>cols[s||'No Status']=[]);
+  b.groups.forEach(g=>g.items.forEach(it=>{
+    if(q && !Object.values(it).some(v=>String(v||'').toLowerCase().includes(q))) return;
+    const s = it.status || 'No Status';
+    if(!cols[s]) cols[s]=[];
+    cols[s].push({it,g});
+  }));
+  return `<div class="kanban">${Object.entries(cols).filter(([k,v])=>v.length>0||['Done','Working on it','Stuck','Not Started'].includes(k)).map(([k,arr])=>`
+    <div class="kcol">
+      <h4><span class="status-pill" style="background:${STATUS_COLORS[k==='No Status'?'':k]||'#c4c4c4'};cursor:default">${escapeHtml(k)}</span><span class="pill">${arr.length}</span></h4>
+      <div class="kcards">
+        ${arr.map(({it,g})=>`<div class="kcard" style="border-left-color:${g.color}">
+          <div><b>${escapeHtml(it.name||'Untitled')}</b></div>
+          <div class="sub">${escapeHtml(g.title)}${it.comments?' • '+escapeHtml(String(it.comments).slice(0,60)):''}</div>
+        </div>`).join('')}
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function renderDashboard(b){
+  const all = b.groups.flatMap(g=>g.items.map(it=>({...it,__group:g.title})));
+  const total = all.length;
+  const counts = {};
+  all.forEach(it=>{ const s=it.status||'No Status'; counts[s]=(counts[s]||0)+1; });
+  const numCols = b.columns.filter(c=>c.type==='number');
+  let stats = `
+    <div class="stat"><div class="lbl">Total Items</div><div class="val">${total}</div><div class="sub">across ${b.groups.length} groups</div></div>`;
+  Object.entries(counts).forEach(([k,v])=>{
+    stats += `<div class="stat"><div class="lbl">${escapeHtml(k)}</div><div class="val" style="color:${STATUS_COLORS[k==='No Status'?'':k]||'#333'}">${v}</div><div class="sub">${((v/total)*100).toFixed(0)}% of items</div></div>`;
+  });
+  numCols.forEach(c=>{
+    const sum = all.reduce((a,it)=>a+(parseFloat(it[c.id])||0),0);
+    stats += `<div class="stat"><div class="lbl">Σ ${escapeHtml(c.title)}</div><div class="val">${sum.toLocaleString()}</div><div class="sub">sum across all items</div></div>`;
+  });
+
+  // status bars
+  const maxCount = Math.max(...Object.values(counts),1);
+  const bars = Object.entries(counts).map(([k,v])=>`
+    <div class="bar-row"><div class="lab">${escapeHtml(k)}</div>
+      <div class="bar"><span style="width:${(v/maxCount)*100}%;background:${STATUS_COLORS[k==='No Status'?'':k]||'#c4c4c4'}"></span></div>
+      <div style="width:40px;text-align:right"><b>${v}</b></div></div>`).join('');
+
+  // group breakdown
+  const groupRows = b.groups.map(g=>{
+    const w = (g.items.length/Math.max(...b.groups.map(x=>x.items.length),1))*100;
+    return `<div class="bar-row"><div class="lab">${escapeHtml(g.title)}</div>
+      <div class="bar"><span style="width:${w}%;background:${g.color}"></span></div>
+      <div style="width:40px;text-align:right"><b>${g.items.length}</b></div></div>`;
+  }).join('');
+
+  return `<div class="dash">${stats}</div>
+    <div class="stat" style="margin-top:16px"><div class="lbl">Status Distribution</div><div class="bars">${bars}</div></div>
+    <div class="stat" style="margin-top:14px"><div class="lbl">Items per Group</div><div class="bars">${groupRows}</div></div>`;
+}
+
+function exportBoard(){
+  const b = getBoard();
+  let csv = 'Group,' + b.columns.map(c=>`"${c.title}"`).join(',') + '\n';
+  b.groups.forEach(g=>g.items.forEach(it=>{
+    csv += `"${g.title.replace(/"/g,'""')}",` + b.columns.map(c=>`"${String(it[c.id]||'').replace(/"/g,'""')}"`).join(',') + '\n';
+  }));
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = b.name.replace(/\s+/g,'_')+'.csv'; a.click();
+}
+
+// Init
+(async () => {
+  // Always show login on initial load
+  try { setLockedUi(true); } catch(e) {}
+  await load();
+  // Fetch dynamic Target Annual Fees from target.json in the repo (Option C).
+  // This value overrides any locally cached value on every page load.
+  try {
+    const tRes = await fetch('target.json', { cache: 'no-store' });
+    if (tRes.ok) {
+      const tJson = await tRes.json();
+      const v = parseFloat(tJson && tJson.annual);
+      if (!isNaN(v)) {
+        state.billingTarget = state.billingTarget || {};
+        state.billingTarget.annual = v;
+      }
+    }
+  } catch(e) { console.warn('target.json fetch failed; using saved target', e); }
+  ensureIds();
+  renderAll();
+})();
+</script><div id="selectBar" class="select-bar"></div>
+<script>
+if (window.location.protocol.startsWith('http')) { document.title = "Flow — Published Web App"; }
+</script>
+
+
+</body></html>
