@@ -113,25 +113,28 @@ table.board tbody tr:hover{background:#f9fafc}
 .vat-switch input:checked + .vat-slider:before{ transform:translateX(18px); }
 .vat-badge{ display:inline-block; margin-left:6px; padding:1px 6px; border-radius:999px; background:#e5f6ee; color:#037f4c; font-size:10px; font-weight:600; vertical-align:middle; }
 
-.billing-chart{ background:#fff; border:1px solid var(--border); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
-.billing-chart .bc-title{ font-size:14px; font-weight:700; color:#323338; margin-bottom:14px; }
-.billing-chart .bc-sub{ font-size:12px; color:#676879; margin-bottom:14px; }
-.billing-chart .bc-wrap{ display:flex; align-items:flex-end; gap:40px; height:280px; padding-left:60px; padding-right:16px; padding-top:10px; position:relative; border-bottom:1px solid var(--border); }
-.billing-chart .bc-yaxis{ position:absolute; left:0; top:10px; bottom:0; width:55px; font-size:11px; color:#676879; }
-.billing-chart .bc-yaxis div{ position:absolute; right:6px; transform:translateY(-50%); }
-.billing-chart .bc-bar{ flex:0 0 110px; display:flex; flex-direction:column-reverse; position:relative; align-items:stretch; height:100%; }
-.billing-chart .bc-bar-label{ position:absolute; bottom:-26px; left:0; right:0; text-align:center; font-size:12px; font-weight:600; color:#323338; }
-.billing-chart .bc-stats{ display:flex; gap:40px; padding-left:60px; padding-right:16px; margin-bottom:14px; }
-.billing-chart .bc-stat{ flex:0 0 110px; text-align:center; font-size:13px; font-weight:700; color:#323338; line-height:1.3; }
-.billing-chart .bc-stat .bc-sub-line{ display:block; font-size:11px; font-weight:600; margin-top:2px; }
-.billing-chart .bc-seg{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:600; padding:2px 4px; overflow:hidden; }
-.billing-chart .bc-seg:first-child{ border-radius:6px 6px 0 0; }
-.billing-chart .bc-seg:last-child{ border-radius:0 0 6px 6px; }
-.billing-chart .bc-seg.only{ border-radius:6px; }
-.billing-chart .bc-legend{ display:flex; flex-wrap:wrap; gap:14px; margin-top:36px; font-size:12px; color:#323338; }
+.billing-chart{ background:#fff; border:1px solid var(--border); border-radius:8px; padding:18px 20px 16px; margin-bottom:16px; }
+.billing-chart .bc-title{ font-size:15px; font-weight:700; color:#323338; margin-bottom:4px; text-align:center; }
+.billing-chart .bc-sub{ font-size:12px; color:#676879; margin-bottom:18px; text-align:center; }
+.billing-chart .bc-stats{ display:flex; justify-content:center; gap:150px; margin-bottom:16px; padding-left:64px; }
+.billing-chart .bc-stat{ flex:0 0 130px; text-align:center; font-size:16px; font-weight:700; color:#323338; line-height:1.3; font-variant-numeric:tabular-nums; }
+.billing-chart .bc-stat .bc-sub-line{ display:block; font-size:12px; font-weight:600; margin-top:3px; }
+.billing-chart .bc-plot{ position:relative; height:320px; margin-left:64px; border-bottom:1px solid #c3c6d4; }
+.billing-chart .bc-grid{ position:absolute; left:0; right:0; border-top:1px dashed #e6e9ef; }
+.billing-chart .bc-grid span{ position:absolute; right:100%; margin-right:10px; transform:translateY(-50%); font-size:12px; color:#676879; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.billing-chart .bc-bars{ position:absolute; inset:0; display:flex; justify-content:center; align-items:flex-end; gap:150px; }
+.billing-chart .bc-bar{ flex:0 0 130px; height:100%; position:relative; display:flex; flex-direction:column-reverse; }
+.billing-chart .bc-seg{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:700; overflow:hidden; white-space:nowrap; box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+.billing-chart .bc-seg.top{ border-radius:6px 6px 0 0; }
+.billing-chart .bc-callouts{ position:absolute; left:calc(100% + 12px); top:0; bottom:0; width:150px; pointer-events:none; }
+.billing-chart .bc-callout{ position:absolute; left:0; transform:translateY(50%); display:flex; align-items:center; gap:6px; font-size:12px; color:#323338; white-space:nowrap; line-height:1; }
+.billing-chart .bc-callout .sw{ width:10px; height:10px; border-radius:2px; flex:0 0 10px; }
+.billing-chart .bc-callout b{ font-variant-numeric:tabular-nums; }
+.billing-chart .bc-labels{ display:flex; justify-content:center; gap:150px; margin-left:64px; padding-top:10px; }
+.billing-chart .bc-labels div{ flex:0 0 130px; text-align:center; font-size:13px; font-weight:600; color:#323338; }
+.billing-chart .bc-legend{ display:flex; flex-wrap:wrap; justify-content:center; gap:18px; margin-top:18px; font-size:12px; color:#323338; }
 .billing-chart .bc-legend .sw{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
-.billing-chart .bc-target-line{ position:absolute; left:60px; right:16px; border-top:1px dashed #7d2222; }
-.billing-chart .bc-target-line span{ position:absolute; right:0; top:-18px; font-size:11px; color:#7d2222; font-weight:600; background:#fff; padding:0 4px; }
+@media (max-width:760px){ .billing-chart .bc-stats,.billing-chart .bc-bars,.billing-chart .bc-labels{ gap:120px; } .billing-chart .bc-bar,.billing-chart .bc-stat,.billing-chart .bc-labels div{ flex-basis:90px; } }
 
 .row-check{ width:34px; text-align:center; padding:0 6px; }
 .row-check input{ cursor:pointer; }
@@ -444,55 +447,62 @@ function renderBillingChart(b){
   var fmt2 = function(n){ return '$' + n.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}); };
 
   // Build stacked segments
-  var keys = Object.keys(statusTotals).filter(function(k){ return statusTotals[k] > 0; });
-  // Sort biggest first so largest segment at the bottom
+var keys = Object.keys(statusTotals).filter(function(k){ return statusTotals[k] > 0; });
   keys.sort(function(a,bk){ return statusTotals[bk] - statusTotals[a]; });
-  var segHtml = '';
+  var colorOf = function(k){ return (typeof STATUS_COLORS !== 'undefined' && STATUS_COLORS[k]) ? STATUS_COLORS[k] : '#c4c4c4'; };
+  var PLOT_H = 320, MIN_GAP = 18;
+  var segHtml = '', calloutHtml = '';
+  var cum = 0, placed = [];
+  keys.forEach(function(k){
+    var pct = (statusTotals[k] / maxVal) * 100;
+    var px = pct/100*PLOT_H;
+    var color = colorOf(k);
+    var inside = px >= 26 ? fmt(statusTotals[k]) : '';
+    var txtColor = (color.toLowerCase()==='#c4c4c4' || color.toLowerCase()==='#fdab3d') ? '#323338' : '#fff';
+    var isTop = (k === keys[keys.length-1]);
+    segHtml += '<div class="bc-seg' + (isTop?' top':'') + '" style="background:' + color + ';color:' + txtColor + ';height:' + pct.toFixed(2) + '%;" title="' + escapeHtml(k) + ': ' + fmt2(statusTotals[k]) + '">' + inside + '</div>';
+    var mid = (cum + pct/2)/100*PLOT_H;
+    if(placed.length && mid - placed[placed.length-1] < MIN_GAP) mid = placed[placed.length-1] + MIN_GAP;
+    placed.push(mid);
+    calloutHtml += '<div class="bc-callout" style="bottom:' + mid.toFixed(1) + 'px"><span class="sw" style="background:' + color + '"></span>' + escapeHtml(k) + ' <b>' + fmt(statusTotals[k]) + '</b></div>';
+    cum += pct;
+  });
   if(keys.length === 0){
-    segHtml = '<div class="bc-seg only" style="background:#c4c4c4; height:100%;">$0</div>';
-  } else {
-    keys.forEach(function(k, idx){
-      var pct = (statusTotals[k] / maxVal) * 100;
-      var color = (typeof STATUS_COLORS !== 'undefined' && STATUS_COLORS[k]) ? STATUS_COLORS[k] : '#c4c4c4';
-      var cls = 'bc-seg';
-      if(keys.length === 1) cls += ' only';
-      segHtml += '<div class="' + cls + '" style="background:' + color + '; height:' + pct.toFixed(2) + '%;" title="' + escapeHtml(k) + ': ' + fmt2(statusTotals[k]) + '">' + escapeHtml(k) + ' ' + fmt(statusTotals[k]) + '</div>';
-    });
+    segHtml = '<div class="bc-seg top" style="background:#c4c4c4;color:#323338;height:12%;">$0</div>';
   }
 
   var targetPct = (target / maxVal) * 100;
-  var targetSeg = '<div class="bc-seg only" style="background:#C2D69B; color:#323338; height:' + targetPct.toFixed(2) + '%;" title="Prorated Target: ' + fmt2(target) + '">Target ' + fmt(target) + '</div>';
+  var TARGET_COLOR = '#C2D69B';
+  var targetSeg = '<div class="bc-seg top" style="background:' + TARGET_COLOR + '; color:#323338; height:' + targetPct.toFixed(2) + '%;" title="Prorated Target: ' + fmt2(target) + '">' + fmt(target) + '</div>';
 
-  // Y-axis labels (5 ticks)
-  var ticks = [0, 0.25, 0.5, 0.75, 1].map(function(p){ return { p:p, v: maxVal*p }; });
-  var yHtml = ticks.map(function(t){ return '<div style="bottom:' + (t.p*100) + '%;">' + fmt(t.v) + '</div>'; }).join('');
-
-  // Legend (status colors used + target)
-  var legend = keys.map(function(k){
-    var color = (typeof STATUS_COLORS !== 'undefined' && STATUS_COLORS[k]) ? STATUS_COLORS[k] : '#c4c4c4';
-    return '<span><span class="sw" style="background:' + color + '"></span>' + escapeHtml(k) + '</span>';
+  var gridHtml = [0, 0.25, 0.5, 0.75, 1].map(function(p){
+    return '<div class="bc-grid" style="bottom:' + (p*100) + '%;"><span>' + fmt(maxVal*p) + '</span></div>';
   }).join('');
-  legend += '<span><span class="sw" style="background:#0073ea"></span>Prorated Target</span>';
 
-  var sub = 'Actual (Total $) stacked by Status vs Prorated Target Annual Fees · As of ' + today.toDateString() + ' · Day ' + doy + ' of ' + daysInYear + ' (' + ((doy/daysInYear)*100).toFixed(1) + '% of year)';
-  
+  var legend = keys.map(function(k){
+    return '<span><span class="sw" style="background:' + colorOf(k) + '"></span>' + escapeHtml(k) + '</span>';
+  }).join('');
+  legend += '<span><span class="sw" style="background:' + TARGET_COLOR + '"></span>Prorated Target</span>';
+
+  var sub = 'As of ' + today.toDateString() + ' · Day ' + doy + ' of ' + daysInYear + ' (' + ((doy/daysInYear)*100).toFixed(1) + '% of year)';
+  var gapColor = grand>=target ? '#037f4c' : '#7d2222';
+  var gapText = grand>=target ? ('+' + fmt2(grand-target) + ' surplus') : ('−' + fmt2(target-grand) + ' gap');
+
   return '' +
     '<div class="billing-chart">' +
       '<div class="bc-title">Actual vs Prorated Target</div>' +
-      
-      '<div class="bc-stats">' +'<div class="bc-stat">' + fmt2(grand) + '<span class="bc-sub-line" style="color:' + (grand>=target?'#037f4c':'#7d2222') + '">' + (grand>=target?('+'+fmt2(grand-target)+' surplus'):('-'+fmt2(target-grand)+' gap')) + '</span></div>' +'<div class="bc-stat">' + fmt2(target) + '<span class="bc-sub-line" style="color:#676879">Prorated Target</span></div>' +'</div>' +'<div class="bc-wrap">' +
-        '<div class="bc-yaxis">' + yHtml + '</div>' +
-        '<div class="bc-bar">' +
-          
-          segHtml +
-          '<div class="bc-bar-label">Actual</div>' +
-        '</div>' +
-        '<div class="bc-bar">' +
-          
-          targetSeg +
-          '<div class="bc-bar-label">Target (Prorated)</div>' +
+      '<div class="bc-sub">' + sub + '</div>' +
+      '<div class="bc-stats">' +
+        '<div class="bc-stat">' + fmt2(grand) + '<span class="bc-sub-line" style="color:' + gapColor + '">' + gapText + '</span></div>' +
+        '<div class="bc-stat">' + fmt2(target) + '<span class="bc-sub-line" style="color:#676879">Prorated target</span></div>' +
+      '</div>' +
+      '<div class="bc-plot">' + gridHtml +
+        '<div class="bc-bars">' +
+          '<div class="bc-bar">' + segHtml + '<div class="bc-callouts">' + calloutHtml + '</div></div>' +
+          '<div class="bc-bar">' + targetSeg + '</div>' +
         '</div>' +
       '</div>' +
+      '<div class="bc-labels"><div>Actual</div><div>Target (Prorated)</div></div>' +
       '<div class="bc-legend">' + legend + '</div>' +
     '</div>';
 }
