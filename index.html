@@ -100,6 +100,9 @@ table.board tbody tr:hover{background:#f9fafc}
 .cell-input.center{ text-align:center !important; }
 .money-display{ display:block; width:100%; padding:8px 12px; text-align:center; font-variant-numeric:tabular-nums; }
 .readonly-cell{ background:#fafbfc; }
+tr.sel-total-row td{ padding:10px 12px; background:#fff8d6; border-top:2px solid #fdab3d; font-weight:700; color:#323338; text-align:center; font-variant-numeric:tabular-nums; }
+tr.sel-total-row td.sel-total-label{ text-align:left; font-weight:600; color:#676879; }
+tr.sel-total-row .sel-sub{ display:block; font-size:11px; font-weight:400; color:#676879; }
 .money-cell{ position:relative; display:flex; align-items:center; justify-content:center; padding:0 6px; }
 .money-cell .money-prefix{ position:absolute; left:10px; color:#676879; font-size:13px; pointer-events:none; }
 .money-cell input.cell-input{ text-align:center; padding-left:18px; padding-right:6px; }
@@ -526,6 +529,7 @@ function toggleSelectItem(gid, iid, on){
   if(on) state.selectedItems[b.id][gid][iid] = true;
   else delete state.selectedItems[b.id][gid][iid];
   renderSelectBar();
+  updateSelectedTotals(gid);
 }
 function toggleSelectGroup(gid, on){
   var b=getBoard(); if(!b) return;
@@ -834,6 +838,47 @@ function renderView(){
 
 function setTab(t){ state.activeTab=t; renderView(); }
 
+// ---- Selected-items total (billing boards) ----
+// Visible item ids per group from the last table render, so totals ignore rows hidden by filters.
+var __visibleItemIds = {};
+function selectedTotalCellsHtml(b, g){
+  var vis = __visibleItemIds[g.id] || [];
+  var sel = (state.selectedItems[b.id]||{})[g.id]||{};
+  var picked = g.items.filter(function(it){ return sel[it.__id] && vis.indexOf(it.__id) >= 0; });
+  if(picked.length === 0) return null;
+  var usd = picked.reduce(function(a,it){ return a + (parseFloat(String(it.total==null?'':it.total).replace(/[^0-9.\-]/g,''))||0); }, 0);
+  var mult = vatMultiplier();
+  var f2 = function(n){ return n.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}); };
+  var cells = '<td colspan="2" class="sel-total-label">Selected (' + picked.length + ')</td>';
+  b.columns.forEach(function(c, ci){
+    if(c.id === 'total'){
+      cells += '<td>$' + usd.toLocaleString(undefined,{minimumFractionDigits:0, maximumFractionDigits:2}) +
+        (mult !== 1 ? '<span class="sel-sub">incl. VAT: ' + f2(usd*mult) + '</span>' : '') + '</td>';
+    } else if(c.id === 'total_aed'){
+      cells += '<td>' + f2(usd * mult * 3.6725) + '</td>';
+    } else {
+      cells += '<td>' + (ci === 0 ? '<span style="font-weight:400;color:#676879">Total of selected items</span>' : '') + '</td>';
+    }
+  });
+  return cells;
+}
+function selectedTotalFootHtml(b, g, visibleItems){
+  __visibleItemIds[g.id] = visibleItems.map(function(it){ return it.__id; });
+  if(!isBillingActive()) return '';
+  var cells = selectedTotalCellsHtml(b, g);
+  return '<tfoot id="seltot-' + g.id + '"' + (cells ? '' : ' style="display:none"') + '><tr class="sel-total-row">' + (cells||'') + '</tr></tfoot>';
+}
+function updateSelectedTotals(gid){
+  try {
+    var b = getBoard(); if(!b || !isBillingActive()) return;
+    var g = b.groups.find(function(x){ return x.id === gid; }); if(!g) return;
+    var foot = document.getElementById('seltot-' + gid); if(!foot) return;
+    var cells = selectedTotalCellsHtml(b, g);
+    foot.style.display = cells ? '' : 'none';
+    foot.innerHTML = '<tr class="sel-total-row">' + (cells||'') + '</tr>';
+  } catch(e){}
+}
+
 function renderTable(b,q){
   let out = '';
   b.groups.forEach((g,gi)=>{
@@ -857,7 +902,7 @@ function renderTable(b,q){
       });
       out += `</tr>`;
     });
-    out += `</tbody></table>
+    out += `</tbody>${selectedTotalFootHtml(b, g, items)}</table>
       <div class="row-add" onclick="addRowQuick('${g.id}')">+ Add item</div>`;
     // totals for number cols
     const totals = b.columns.filter(c=>c.type==='number').map(c=>{
